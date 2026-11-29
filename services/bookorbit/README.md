@@ -40,6 +40,16 @@ What's left open by exposing the plugin's API (note 7), as assessed against Book
 
 6. **Minor.** The hostname is visible in public certificate-transparency logs. The path allowlist relies on Traefik and Fastify not resolving encoded `../` tricks out of the matched prefixes.
 
+# Homepage widget
+
+Homepage calls `http://bookorbit:3000` directly from its server side, so the key never reaches the browser. The widget can't use OIDC, so it uses an API key (BookOrbit 3.8.0 or later). Keys are stored in BookOrbit's database, so this has to be redone if its data is lost.
+
+1. In BookOrbit, create an API key named `homepage` and copy it.
+
+2. Add it as `BOOKORBIT_HOMEPAGE_KEY` to `bookorbit/secret.sops.env` and deploy.
+
+Until the key is set, the widget shows an error, but the service tile still works.
+
 # Setting up OIDC
 
 Authentik's side (provider, redirect URIs, who may log in) is created by `authentik/blueprints/bookorbit.yaml`. BookOrbit's side is stored in its database and has to be entered by hand once, on a fresh install or after its data is lost.

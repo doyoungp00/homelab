@@ -91,6 +91,12 @@ services:
       - homepage.icon=bookorbit.png
       - "homepage.href=https://bookorbit.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
       - homepage.description=Read and manage books
+      - homepage.widget.type=bookorbit
+      - "homepage.widget.url=http://bookorbit:3000"
+      # An API key rather than a login, since sign-in is through OIDC.
+      # See "Homepage widget" in the README.
+      - homepage.widget.key=${BOOKORBIT_HOMEPAGE_KEY:-}
+      - 'homepage.widget.fields=["books","authors","finished","storage"]'
       # Gatus
       - gatus.enable=true
       - gatus.name=BookOrbit
