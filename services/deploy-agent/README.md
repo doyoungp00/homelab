@@ -9,13 +9,13 @@ Deploy Agent is a custom CI/CD service that keeps the running stack in sync with
 
 # Why it's needed
 
-Changes are made by pushing to `main`, not by logging into the NAS. The agent removes the need to SSH in, pull, decrypt secrets, and run compose for each changed service by hand.
+Changes are made by pushing to `main`, not by logging into the host. The agent removes the need to SSH in, pull, decrypt secrets, and run compose for each changed service by hand.
 
 # Notes
 
 1. The agent can't redeploy itself. Changes to this directory have to be applied by hand with `docker compose up -d --build --force-recreate`. `--force-recreate` is required, or the rebuilt image goes unused. See [first-setup.md](first-setup.md).
 
-2. Initial setup (cloning the repo, copying `age.key`, decrypting `WEBHOOK_SECRET`) is a manual process. Follow [first-setup.md](first-setup.md).
+2. Initial setup (creating the `proxy` network, cloning the repo, copying `age.key`, decrypting `WEBHOOK_SECRET`) is a manual process. Follow [first-setup.md](first-setup.md).
 
 3. The agent has the Docker socket and write access to all of appdata, which makes it effectively root on the host. Hooks are given only their own service's appdata directory, but that's a convenience, not a sandbox.
 

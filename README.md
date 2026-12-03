@@ -1,6 +1,6 @@
 # Homelab
 
-Docker Compose services for a self-hosted homelab running on TrueNAS SCALE. Every service is defined in this repo, with its secrets encrypted by [sops](https://github.com/getsops/sops). Changes pushed to `main` are deployed automatically by [Deploy Agent](services/deploy-agent/README.md).
+Docker Compose services for a self-hosted homelab. They run on a dedicated Ubuntu VM on Proxmox, with media, photos and other bulk storage NFS-mounted from a TrueNAS NAS. Every service is defined in this repo, with its secrets encrypted by [sops](https://github.com/getsops/sops). Changes pushed to `main` are deployed automatically by [Deploy Agent](services/deploy-agent/README.md).
 
 # Services
 
@@ -71,7 +71,7 @@ Services that used to run here, and why they moved or were dropped.
 ├── services/
 │   ├── shared/env/           Values shared by every service
 │   │   ├── base.env          Non-secret values (PUID, PGID)
-│   │   └── secret.sops.env   Shared secrets (domains, mount paths, host IP)
+│   │   └── secret.sops.env   Shared secrets (domains, mount paths, host and NAS IPs)
 │   └── <service>/
 │       ├── compose.yaml      The service's compose project
 │       ├── secret.sops.env   Encrypted service-specific secrets (optional)
@@ -82,7 +82,7 @@ Services that used to run here, and why they moved or were dropped.
 └── .sops.yaml                Encrypts every secret.sops.env with the age key
 ```
 
-**Services.** Each directory under `services/` is its own compose project. All services join the external `proxy` network (pinned to `172.16.25.0/24`, created by `deploy.py` if missing), and are configured through labels:
+**Services.** Each directory under `services/` is its own compose project. All services join the external `proxy` network (pinned to `172.16.25.0/24`, created by hand during setup), and are configured through labels:
 
 - `traefik.*` for routing and TLS through [Traefik](services/traefik/README.md)
 - `homepage.*` for a card on the [Homepage](services/homepage/README.md) dashboard
@@ -104,9 +104,10 @@ python -m scripts.encrypt_secrets --services <name>
 
 Only Deploy Agent is set up by hand. Once it's running, it deploys every other service. Follow [first-setup.md](services/deploy-agent/first-setup.md) to:
 
-1. Move the host OS web UI off ports 80 and 443 so Traefik can bind them.
-2. Clone this repo into Deploy Agent's appdata and copy in the age key.
-3. Decrypt Deploy Agent's `WEBHOOK_SECRET`.
-4. Build and launch Deploy Agent.
+1. Prepare the host: ports, storage mounts, and GPU access.
+2. Create the `proxy` network.
+3. Clone this repo into Deploy Agent's appdata and copy in the age key.
+4. Decrypt Deploy Agent's `WEBHOOK_SECRET`.
+5. Build and launch Deploy Agent, then trigger the first full deploy.
 
-On its first start, Deploy Agent creates the `proxy` network and force-deploys every service, which can take several minutes. Some services need extra setup afterwards. Check the **Notes** in each service's README.
+The first deploy starts every service and can take several minutes. Some services need extra setup afterwards. Check the **Notes** in each service's README.

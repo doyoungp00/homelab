@@ -16,4 +16,4 @@ It shows whether the ISP is delivering the speed being paid for, and makes a slo
 
 3. `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` only seed the first account, at the moment the database is created. Changing them later does nothing. Change the password from the UI instead.
 
-4. Results are kept in a SQLite database under `${MNT_APPDATA}/speedtest-tracker/config`. The history survives a redeploy, but it lives only on the NAS and isn't reproduced from this repo.
+4. Results are kept in a SQLite database under `${MNT_APPDATA}/speedtest-tracker/config`. The history survives a redeploy, but it lives only in appdata and isn't reproduced from this repo.

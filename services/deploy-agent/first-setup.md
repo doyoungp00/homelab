@@ -1,133 +1,117 @@
-# 1. Move the host OS web UI off ports 80 and 443
+Deploy Agent is the only service set up by hand. These steps bring up a fresh Docker host; the stack currently runs on an Ubuntu Server VM on Proxmox, with bulk storage NFS-mounted from a TrueNAS NAS.
 
-Traefik must use `80:80` and `443:443` on the host as those are the ports browsers
-and Let's Encrypt reach without being told otherwise. Any OS that serves its own web UI
-(TrueNAS, Synology DSM, Proxmox, OMV) ships listening on exactly those ports, so the very
-first `docker compose up` for Traefik fails with `address already in use`. Do this before
-anything else. Once the stack is running, a mistake here locks you out of both the host UI
-and every service behind the proxy at the same time.
+Commands use `<appdata>` for the value of `MNT_APPDATA`.
 
-On TrueNAS SCALE, set web interface ports:
+# 1. Prepare the host
 
-| Setting                  | Value |
-| ------------------------ | ----- |
-| Web Interface HTTP Port  | `81`  |
-| Web Interface HTTPS Port | `444` |
+1. **Docker.** Install Docker Engine from Docker's own apt repository, not the snap, which can't bind-mount from `/mnt`.
 
-Applying this drops your current session. Reconnect at `http://<truenas-host>:81` and verify before
-continuing. The rest of this stack already assumes those two numbers: Traefik routes
-`nas.${DOMAIN_LOCAL}` to `${NAS_IP}:81` ([traefik/compose.yaml](../traefik/compose.yaml)) and
-Homepage's TrueNAS widget polls `${NAS_IP}:444`. If you pick different ports, change them
-there too.
+2. **Ports.** Traefik needs 80 and 443, AdGuard Home needs 53, and Nextcloud AIO's interface needs 8080. On Ubuntu, `systemd-resolved` holds port 53 until `DNSStubListener=no` is set in `/etc/systemd/resolved.conf`. Confirm nothing is listening:
 
-Confirm nothing else is holding the ports before moving on:
+   ```bash
+   sudo ss -tulnp | grep -E ':(53|80|443|123|8080|51820|8555)\s'
+   ```
+
+   The output must be empty.
+
+3. **Storage.** Every `MNT_*` and `PATH_*` value in the secrets must exist on the host at that exact path.
+
+   - `MNT_APPDATA` must be on a local disk. It holds the Postgres and SQLite databases, which corrupt on network shares.
+   - The other paths are NFS mounts from the NAS. Each share needs **Maproot User** and **Maproot Group** set to `root`, since Immich and MeTube write as root inside their containers.
+   - Refer to the NAS by a name in `/etc/hosts`, not by DNS. AdGuard Home runs in Docker on this host, so DNS isn't available when the mounts come up at boot.
+   - Docker must start after the mounts (`RequiresMountsFor=` in a `docker.service` drop-in). Otherwise containers start early, and Docker creates empty local folders where the shares should be.
+
+4. **GPU and CPU.** Jellyfin, Immich, Frigate and Firefox use the Intel iGPU at `/dev/dri`.
+
+   - Pass the iGPU through to the VM and set the VM's CPU type to `host`. Frigate needs AVX2, which Proxmox's default CPU type lacks.
+   - Frigate is pinned to `/dev/dri/renderD128`; check with `ls -l /dev/dri/by-path` that the iGPU is that node.
+   - Run `getent group render video` and put those group IDs in Jellyfin's `group_add` ([jellyfin/compose.yaml](../jellyfin/compose.yaml)).
+
+5. **Addresses.** `HOST_IP` is this host and `NAS_IP` is the NAS. Traefik routes `nas.${DOMAIN_LOCAL}` to `${NAS_IP}:81` ([traefik/compose.yaml](../traefik/compose.yaml)) and Homepage's TrueNAS widget polls `${NAS_IP}:444`, so the NAS's web UI is expected on those two ports. If you pick different ports, change them there too.
+
+# 2. Create the `proxy` network
+
+Every service, Deploy Agent included, joins this network as `external`, so it has to exist before anything starts:
 
 ```bash
-sudo ss -tlnp '( sport = :80 or sport = :443 )'
+sudo docker network create --subnet 172.16.25.0/24 proxy
 ```
 
-And confirm the output is empty.
+The subnet is pinned in `scripts/deploy.py` (`PROXY_SUBNET`) because Glances, slskd and Homepage name its gateway, `172.16.25.1`, in their config.
 
-# 2. Clone into the exact path that becomes the permanent `/repo` mount
+# 3. Clone into the exact path that becomes the permanent `/repo` mount
 
 ```bash
-cd /mnt/<pool>/appdata/deploy-agent
-git clone https://github.com/doyoungp00/homelab.git repo
-cp /path/to/age.key ./age.key   # Copied manually, never via git
-chmod 600 age.key
+sudo mkdir -p <appdata>/deploy-agent && cd <appdata>/deploy-agent
+sudo git clone https://github.com/doyoungp00/homelab.git repo
+sudo cp /path/to/age.key ./age.key   # Copied manually, never via git
+sudo chmod 600 age.key
 ```
 
-# 3. Decrypt `WEBHOOK_SECRET` to plaintext, once, by hand
+# 4. Decrypt `WEBHOOK_SECRET` to plaintext, once, by hand
 
-TrueNAS SCALE's host OS has a read-only root filesystem — you can't `curl`/install `sops`
-onto the bare host. Run the decrypt inside a throwaway container built from the `deploy-agent` image
-instead, which already bakes in `sops`. `docker compose run` reuses the same `/repo` and
-`age.key` volume mounts already defined in `compose.yaml`, so nothing extra needs wiring up.
+The `deploy-agent` image already has `sops` and Python, so decrypt inside a throwaway container built from it. Nothing needs installing on the host.
 
 ```bash
-cd /mnt/<pool>/appdata/deploy-agent/repo
+cd <appdata>/deploy-agent
+sudo docker build -t deploy-agent-bootstrap repo/services/deploy-agent
 
-sudo MNT_APPDATA=/mnt/<pool>/appdata DOCKER_CONFIG=/mnt/<pool>/appdata/deploy-agent/.docker \
-  docker compose -f services/deploy-agent/compose.yaml --project-directory services/deploy-agent build
-
-sudo MNT_APPDATA=/mnt/<pool>/appdata DOCKER_CONFIG=/mnt/<pool>/appdata/deploy-agent/.docker \
-  docker compose -f services/deploy-agent/compose.yaml --project-directory services/deploy-agent \
-  run --rm --entrypoint python3 --workdir /repo deploy-agent \
-  -m scripts.decrypt_secrets --services deploy-agent
+sudo docker run --rm -v "$PWD/repo:/repo" -v "$PWD/age.key:/run/secrets/age.key:ro" \
+  -e SOPS_AGE_KEY_FILE=/run/secrets/age.key --workdir /repo --entrypoint python3 \
+  deploy-agent-bootstrap -m scripts.decrypt_secrets --services deploy-agent
 ```
 
-`--entrypoint python3` overrides the image's default (which normally launches `agent.py`),
-and `--workdir /repo` makes `scripts` resolve as a package the same way it does everywhere
-else in this repo. Every `docker compose` invocation in this file needs the same
-`sudo MNT_APPDATA=... DOCKER_CONFIG=...` prefix — each `sudo` call is a fresh process that
-won't see a plain `export` from earlier in the session.
+This writes `repo/services/deploy-agent/.env`, which holds the shared values (`MNT_APPDATA`, the domains) as well as `WEBHOOK_SECRET`. `--entrypoint python3` overrides the image's default (which launches `agent.py`), and `--workdir /repo` makes `scripts` resolve as a package the same way it does everywhere else in this repo.
 
-To rotate the secret instead of just bootstrapping it, same idea — decrypt, edit, re-encrypt,
-all inside the same throwaway container:
+To rotate the secret, use the same container to decrypt, edit, and re-encrypt:
 
 ```bash
-sudo MNT_APPDATA=/mnt/<pool>/appdata DOCKER_CONFIG=/mnt/<pool>/appdata/deploy-agent/.docker \
-  docker compose -f services/deploy-agent/compose.yaml --project-directory services/deploy-agent \
-  run --rm --entrypoint python3 --workdir /repo deploy-agent \
-  -m scripts.decrypt_secrets --services deploy-agent   # writes .env
+echo "WEBHOOK_SECRET=$(openssl rand -hex 24)" | sudo tee repo/services/deploy-agent/.env
 
-echo "WEBHOOK_SECRET=$(openssl rand -hex 24)" > services/deploy-agent/.env
+sudo docker run --rm -v "$PWD/repo:/repo" -v "$PWD/age.key:/run/secrets/age.key:ro" \
+  -e SOPS_AGE_KEY_FILE=/run/secrets/age.key --workdir /repo --entrypoint python3 \
+  deploy-agent-bootstrap -m scripts.encrypt_secrets --services deploy-agent
 
-sudo MNT_APPDATA=/mnt/<pool>/appdata DOCKER_CONFIG=/mnt/<pool>/appdata/deploy-agent/.docker \
-  docker compose -f services/deploy-agent/compose.yaml --project-directory services/deploy-agent \
-  run --rm --entrypoint python3 --workdir /repo deploy-agent \
-  -m scripts.encrypt_secrets --services deploy-agent   # writes secret.sops.env back
-
-git add services/deploy-agent/secret.sops.env
-git commit -m "rotate deploy-agent webhook secret" && git push
+cd repo && sudo git add services/deploy-agent/secret.sops.env
+sudo git commit -m "rotate deploy-agent webhook secret" && sudo git push
 ```
 
 ## Where `WEBHOOK_SECRET` is used
 
-It authenticates the manual-trigger endpoint in [agent.py](agent.py)'s `Handler.do_POST`: a
-`POST /deploy` request is only honored if its `X-Deploy-Secret` header matches
-`WEBHOOK_SECRET` (read from the environment at startup), otherwise it gets a 401. The port is
-LAN-only with no TLS, so this header is the only thing stopping another device on the LAN from
-forcing a redeploy — it gates _who can trigger_, not any data in transit.
+It authenticates the manual-trigger endpoint in [agent.py](agent.py)'s `Handler.do_POST`: a `POST /deploy` request is only honored if its `X-Deploy-Secret` header matches `WEBHOOK_SECRET` (read from the environment at startup), otherwise it gets a 401. Port 9000 isn't published on the host. The agent is reached through Traefik at `https://deploy-agent.${DOMAIN_LOCAL}`, behind the Authentik login wall, or from other containers on `proxy`, so this header is what stops another container from forcing a redeploy.
 
-Easiest way to trigger a deploy: open `http://<truenas-host>:9000/` in a browser. It's a small
-GUI served by `agent.py` itself — pick a service (or leave it on "All services"), enter the
-secret, and click Deploy. Watch the result in Dozzle or `docker logs deploy-agent`.
+Easiest way to trigger a deploy: open `https://deploy-agent.${DOMAIN_LOCAL}` in a browser. It's a small GUI served by `agent.py` itself. Pick a service (or leave it on "All services"), enter the secret, and click Deploy. Watch the result in Dozzle or `docker logs deploy-agent`.
 
-The same thing via curl, e.g. for scripting or cron (force-recreates every service):
+The same thing from the host, which also works before Traefik and Authentik are up (force-recreates every service):
 
 ```bash
-curl -X POST -H "X-Deploy-Secret: <value>" http://<truenas-host>:9000/deploy
+sudo docker exec deploy-agent sh -c \
+  'curl -fsS -X POST -H "X-Deploy-Secret: $WEBHOOK_SECRET" http://127.0.0.1:9000/deploy'
 ```
 
-To instead only apply services whose directory actually changed (same targeted
-behavior as a poll tick), add `?force=false`:
+Add `?force=false` to the URL to only apply services whose directory changed (the same targeted behavior as a poll tick), or `?service=<name>` to redeploy exactly one service, which is always forced.
+
+# 5. Launch
 
 ```bash
-curl -X POST -H "X-Deploy-Secret: <value>" "http://<truenas-host>:9000/deploy?force=false"
+R=<appdata>/deploy-agent/repo/services/deploy-agent
+sudo MNT_APPDATA=<appdata> docker compose -f $R/compose.yaml --project-directory $R up -d --build --force-recreate
+sudo docker logs -f deploy-agent
 ```
 
-To redeploy exactly one named service — always forced, regardless of `?force=` —
-without touching anything else, add `?service=<name>`:
+`--force-recreate` matters here: `docker compose up` decides whether to recreate a container by hashing the resolved compose config, not by checking whether a rebuilt image's digest actually changed. Since `compose.yaml` itself rarely changes between `agent.py` edits, `--build` alone can produce a new image that `up` then leaves completely unused, silently keeping the old container running on the old code.
 
-```bash
-curl -X POST -H "X-Deploy-Secret: <value>" "http://<truenas-host>:9000/deploy?service=nextcloud-aio"
-```
+The agent only deploys what changed since the commit its clone is on. A clone made in step 3 is already up to date, so the log says "nothing to do" and no service starts. Trigger the first full deploy with the `docker exec` command above. It applies Traefik first, then every other service, and takes several minutes while the images download.
 
-# 4. Launch
+# 6. After the first deploy
 
-```bash
-sudo MNT_APPDATA=/mnt/<pool>/appdata DOCKER_CONFIG=/mnt/<pool>/appdata/deploy-agent/.docker \
-  docker compose -f services/deploy-agent/compose.yaml --project-directory services/deploy-agent up -d --build --force-recreate
-```
+1. **Nextcloud AIO.** Deploy Agent only starts the mastercontainer. Open `https://<HOST_IP>:8080`, by address and not by domain, and start the containers from there. See the [Nextcloud AIO README](../nextcloud-aio/README.md).
 
-`--force-recreate` matters here: `docker compose up` decides whether to recreate a container by
-hashing the resolved compose config, not by checking whether a rebuilt image's digest actually
-changed. Since `compose.yaml` itself rarely changes between `agent.py` edits, `--build` alone can
-produce a new image that `up` then leaves completely unused, silently keeping the old container
-running on the old code.
+2. **Scrutiny collector.** The collector that reads the drives runs on the NAS and is started there by hand. See the [Scrutiny README](../scrutiny/README.md).
 
-# 5. Authentik and logins
+3. **Per-service setup.** Check the **Notes** in each service's README.
+
+# 7. Authentik and logins
 
 Most logins go through Authentik: a login wall in front of the admin tools, OIDC for apps with their own accounts, and LDAP for Jellyfin. The repo rebuilds Authentik's structure (groups, providers, applications, the LDAP flow) from `services/authentik/blueprints/`, and the client IDs and secrets in sops are reused, so both sides of every login still match. What isn't in the repo depends on whether appdata comes back.
 
@@ -135,7 +119,11 @@ Either way, `auth.${DOMAIN_PUBLIC}` must resolve before any login works: publicl
 
 ## Restoring appdata from a backup
 
-Authentik's database brings back users, passwords, MFA, app passwords, user attributes, and the LDAP outpost's token, and each app's database brings back its own OIDC settings. Only check that `${MNT_APPDATA}/authentik/data` is still owned by `568` (`sudo chown -R 568:568 /mnt/<pool>/appdata/authentik/data`).
+Authentik's database brings back users, passwords, MFA, app passwords, user attributes, and the LDAP outpost's token, and each app's database brings back its own OIDC settings. Only check that `${MNT_APPDATA}/authentik/data` is still owned by `568` (`sudo chown -R 568:568 ${MNT_APPDATA}/authentik/data`).
+
+Copy appdata with owners kept as numbers (`rsync -aH --numeric-ids`), with every container on the old host stopped. If the old host granted the apps user (`568`) access through filesystem ACLs rather than ownership, as a TrueNAS dataset does, those ACLs don't survive the copy, and containers running as `568` fail with "permission denied" on folders owned by someone else. Hand each such folder to them: `chown -R 568:568` on the appdata folders mounted by services with `user: "568:568"` in their `compose.yaml`, and on `dockhand/data` and `homepage`. Leave the database folders (`*/postgres`, `*/db_data`, `immich/redis`) and `traefik/acme.json` alone: Postgres and Traefik refuse to start if their permissions are loosened. To find anything missed, look for `EACCES` or `permission denied` in the container logs after the first deploy.
+
+Nextcloud AIO keeps its state in Docker volumes named `nextcloud_aio_*`, not in appdata. Stop its containers cleanly on the old host (database last), copy those volumes into the new host's Docker volume directory, and restart Docker before the first deploy. Or use AIO's own Borg backup and restore.
 
 ## Starting without appdata
 

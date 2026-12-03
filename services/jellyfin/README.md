@@ -12,7 +12,7 @@ Jellyfin is a media server for streaming movies and TV shows.
 
 # Notes
 
-1. The `render` (`107`) and `video` (`44`) group IDs in `group_add` are specific to this host. Check them with `getent group render video` on a new host, or hardware transcoding will fail.
+1. The `render` (`991`) and `video` (`44`) group IDs in `group_add` are specific to this host. Check them with `getent group render video` on a new host, or hardware transcoding will fail.
 
 2. Only `Movies` and `TV Series` are mounted. Other libraries need their own volume.
 

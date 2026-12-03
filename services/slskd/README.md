@@ -14,7 +14,7 @@ The Arr Stack has no indexer for books and music. Soulseek is a separate network
 
 2. `SLSKD_SLSK_USERNAME` and `SLSKD_SLSK_PASSWORD` are the Soulseek network login, and are optional. Without them slskd starts and serves its UI as usual, but never connects to the network.
 
-3. Remote configuration writes to `slskd.yml` under `${MNT_APPDATA}/slskd`, which isn't in git. Shares, filters, and limits changed from the web UI live only on the NAS, and aren't reproduced by a redeploy or restored from this repo. `SLSKD_REMOTE_CONFIGURATION=true` also means anyone who reaches the UI can rewrite the entire configuration.
+3. Remote configuration writes to `slskd.yml` under `${MNT_APPDATA}/slskd`, which isn't in git. Shares, filters, and limits changed from the web UI live only in appdata, and aren't reproduced by a redeploy or restored from this repo. `SLSKD_REMOTE_CONFIGURATION=true` also means anyone who reaches the UI can rewrite the entire configuration.
 
 4. `PATH_SLSKD_SHARED`, `PATH_SLSKD_DOWNLOADS`, and `PATH_SLSKD_INCOMPLETE_DOWNLOADS` must all exist on the NAS and be writable by `568` before the first deploy. slskd refuses to create any of them, and Docker creates a missing bind mount source as `root`, which slskd then can't write to. The share is mounted read-only, since slskd only ever reads from it.
 

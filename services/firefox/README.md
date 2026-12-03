@@ -20,7 +20,7 @@ Some sites are blocked or behave differently from the home IP. This browses them
 
 5. `/config` is Firefox's home directory, so the profile (bookmarks, logins, cookies) persists across container updates.
 
-6. The host's Intel iGPU (`/dev/dri`) renders Firefox and encodes the stream over VA-API, which keeps the N100's CPU free and the stream smoother. Pick H.264 or H.265 in the stream's side panel; leave the colour mode at the default 4:2:0, since "FullColor" (4:4:4) H.264 has no VA-API profile and falls back to CPU encoding. To check it's in use, look for GPU detection in `docker logs firefox` (it also lists the encoders it dropped), or run `vainfo` in the container's terminal.
+6. The host's Intel iGPU (`/dev/dri`) renders Firefox and encodes the stream over VA-API, which keeps the CPU free and the stream smoother. Pick H.264 or H.265 in the stream's side panel; leave the colour mode at the default 4:2:0, since "FullColor" (4:4:4) H.264 has no VA-API profile and falls back to CPU encoding. To check it's in use, look for GPU detection in `docker logs firefox` (it also lists the encoders it dropped), or run `vainfo` in the container's terminal.
 
 7. Closing the Firefox window inside the stream leaves a black screen, since the container only runs that one app. Right-click the black area for the desktop menu and relaunch Firefox from it, or run `docker restart firefox`.
 

@@ -16,7 +16,7 @@ Traefik is a reverse proxy that routes requests to each service by hostname and 
 
 # Notes
 
-1. Traefik uses ports 80 and 443, so ensure the host isn't already using them. For example, configure TrueNAS to serve its web UI at ports 81 and 444.
+1. Traefik uses ports 80 and 443, so ensure the host isn't already using them. The `nas.` route expects the NAS's own web UI on port 81 of `NAS_IP`.
 
 2. The dashboard is only available through the `traefik` router, behind the Authentik login wall. The insecure API on port 8080 is disabled, since it would expose the full config (including `CROWDSEC_LAPI_KEY`) to every container on `proxy`. Homepage's widget can't get past the wall, so it reads `/api` through the `traefik-api` router instead: on the internal `traefik` entrypoint (:8080, not published), behind basic auth.
 
