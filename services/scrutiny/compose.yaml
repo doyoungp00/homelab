@@ -2,21 +2,6 @@
 services:
   scrutiny:
     container_name: scrutiny
-    cap_add:
-      - SYS_RAWIO
-    # Either use /dev:/dev with privileged: true, or map individual drives
-    devices:
-      - /dev/sda
-      - /dev/sdb
-      - /dev/sdc
-      - /dev/sdd
-      - /dev/sde
-      - /dev/sdf
-      - /dev/sdg
-      - /dev/sdh
-      - /dev/sdi
-      - /dev/sdj
-      - /dev/sdk
     env_file:
       - path: .env
         required: false
@@ -37,7 +22,6 @@ services:
     #   - "8086:8086"
     restart: unless-stopped
     volumes:
-      - /run/udev:/run/udev:ro
       - ${MNT_APPDATA:?MNT_APPDATA not set}/scrutiny/config:/opt/scrutiny/config
       - ${MNT_APPDATA:?MNT_APPDATA not set}/scrutiny/influxdb:/opt/scrutiny/influxdb
     labels:
@@ -48,6 +32,13 @@ services:
       - traefik.http.routers.scrutiny.tls.certresolver=cloudflare
       - traefik.http.routers.scrutiny.middlewares=authentik@docker
       - traefik.http.services.scrutiny.loadbalancer.server.port=8080
+      # The collector runs on the NAS (collector.compose.yaml) and posts here.
+      # It can't log in through Authentik, so its API calls skip the wall,
+      # but only from the NAS's own address.
+      - traefik.http.routers.scrutiny-collector.rule=Host(`scrutiny.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}`) && PathPrefix(`/api/`) && ClientIP(`${NAS_IP:?NAS_IP not set}`)
+      - traefik.http.routers.scrutiny-collector.tls=true
+      - traefik.http.routers.scrutiny-collector.tls.certresolver=cloudflare
+      - traefik.http.routers.scrutiny-collector.service=scrutiny
       # Homepage
       - homepage.group=Infra
       - homepage.name=Scrutiny

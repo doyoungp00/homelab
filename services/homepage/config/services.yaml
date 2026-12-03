@@ -85,7 +85,7 @@
                   href: https://nas.{{HOMEPAGE_VAR_DOMAIN_LOCAL}}
                   widget:
                       type: truenas
-                      url: https://{{HOMEPAGE_VAR_HOST_IP}}:444
+                      url: https://{{HOMEPAGE_VAR_NAS_IP}}:444
                       version: 2
                       key: "{{HOMEPAGE_VAR_TRUENAS_KEY}}"
                       enablePools: false

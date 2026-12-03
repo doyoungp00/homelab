@@ -55,7 +55,7 @@ services:
       - net.ipv6.conf.default.forwarding=1
     volumes:
       - ${MNT_APPDATA:?MNT_APPDATA not set}/wg-easy/etc:/etc/wireguard
-      - ${MNT_APPDATA:?MNT_APPDATA not set}/wg-easy/lib_modules:/lib/modules:ro
+      - /lib/modules:/lib/modules:ro
       - ${MNT_APPDATA:?MNT_APPDATA not set}/wg-easy/data:/data
       # - etc_wireguard:
     labels:

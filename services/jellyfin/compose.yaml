@@ -26,7 +26,7 @@ services:
     # Optional - specify the uid and gid you would like Jellyfin to use instead of root
     user: "568:568"
     group_add:
-      - "107" # render (renderD128)
+      - "991" # render (renderD128)
       - "44" # video (card0)
     volumes:
       - /etc/localtime:/etc/localtime:ro

@@ -16,8 +16,8 @@ On TrueNAS SCALE, set web interface ports:
 
 Applying this drops your current session. Reconnect at `http://<truenas-host>:81` and verify before
 continuing. The rest of this stack already assumes those two numbers: Traefik routes
-`nas.${DOMAIN_LOCAL}` to `${HOST_IP}:81` ([traefik/compose.yaml](../traefik/compose.yaml)) and
-Homepage's TrueNAS widget polls `${HOST_IP}:444`. If you pick different ports, change them
+`nas.${DOMAIN_LOCAL}` to `${NAS_IP}:81` ([traefik/compose.yaml](../traefik/compose.yaml)) and
+Homepage's TrueNAS widget polls `${NAS_IP}:444`. If you pick different ports, change them
 there too.
 
 Confirm nothing else is holding the ports before moving on:

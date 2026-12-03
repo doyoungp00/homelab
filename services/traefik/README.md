@@ -12,7 +12,7 @@ Traefik is a reverse proxy that routes requests to each service by hostname and 
 
 3. All traffic on `websecure` passes through the CrowdSec bouncer and WAF.
 
-4. It also routes `nas.example.com` to TrueNAS's own web UI on `${HOST_IP}:81`.
+4. It also routes `nas.example.com` to TrueNAS's own web UI on `${NAS_IP}:81`.
 
 # Notes
 

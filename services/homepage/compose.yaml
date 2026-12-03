@@ -13,6 +13,7 @@ services:
       # working.
       HOMEPAGE_VAR_DOMAIN_LOCAL: ${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}
       HOMEPAGE_VAR_HOST_IP: ${HOST_IP:?HOST_IP not set}
+      HOMEPAGE_VAR_NAS_IP: ${NAS_IP:?NAS_IP not set}
       HOMEPAGE_VAR_LOCALE: ${HOMEPAGE_LOCALE:-en}
       # The camera's room name and Frigate id. Kept in secret.sops.env so the
       # card itself can stay in git — encrypted and backed up — rather than

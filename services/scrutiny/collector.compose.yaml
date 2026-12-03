@@ -1,0 +1,30 @@
+---
+# Runs on the NAS, by hand: Deploy Agent only deploys compose.yaml, on the
+# Docker VM, which can't see the physical drives. See README.md.
+services:
+  scrutiny-collector:
+    container_name: scrutiny-collector
+    cap_add:
+      - SYS_RAWIO
+    # Either use /dev:/dev with privileged: true, or map individual drives
+    devices:
+      - /dev/sda
+      - /dev/sdb
+      - /dev/sdc
+      - /dev/sdd
+      - /dev/sde
+      - /dev/sdf
+      - /dev/sdg
+      - /dev/sdh
+      - /dev/sdi
+      - /dev/sdj
+      - /dev/sdk
+    environment:
+      # https://scrutiny.<DOMAIN_LOCAL>, through Traefik on the Docker VM
+      - COLLECTOR_API_ENDPOINT=${COLLECTOR_API_ENDPOINT:?COLLECTOR_API_ENDPOINT not set}
+      - COLLECTOR_HOST_ID=nas
+      - COLLECTOR_RUN_STARTUP=true
+    image: ghcr.io/analogj/scrutiny:nightly-collector
+    restart: unless-stopped
+    volumes:
+      - /run/udev:/run/udev:ro

@@ -105,9 +105,9 @@ services:
       - traefik.http.routers.truenas.tls.certresolver=cloudflare
       - traefik.http.routers.truenas.service=truenas
       # In front of TrueNAS's own login, which stays. Only covers this
-      # hostname: the UI is still reachable at the host IP directly.
+      # hostname: the UI is still reachable at NAS_IP directly.
       - traefik.http.routers.truenas.middlewares=authentik@docker
-      - "traefik.http.services.truenas.loadbalancer.server.url=http://${HOST_IP:?HOST_IP not set}:81"
+      - "traefik.http.services.truenas.loadbalancer.server.url=http://${NAS_IP:?NAS_IP not set}:81"
       # CrowdSec bouncer + AppSec WAF, wired into websecure above.
       # Declared on Traefik's own labels rather than on the crowdsec
       # container so the middleware still resolves when crowdsec is down or
