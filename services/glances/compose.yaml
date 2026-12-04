@@ -11,7 +11,7 @@ services:
       # address on that bridge. Traefik, Homepage, and Gatus reach it there;
       # the LAN doesn't, so the unauthenticated UI, API, and MCP endpoint stay
       # behind the Authentik wall on glances.${DOMAIN_LOCAL}.
-      - GLANCES_OPT=-C /glances/conf/glances.conf -w -B 172.16.25.1 --enable-mcp --enable-plugin smart
+      - GLANCES_OPT=-C /glances/conf/glances.conf -w -B 172.16.25.1 --enable-mcp
       - PYTHONPYCACHEPREFIX=/tmp/py_caches
     healthcheck:
       test: ["CMD", "curl", "-f", "http://172.16.25.1:61208/api/4/status"]
@@ -31,14 +31,9 @@ services:
 
     read_only: true
     privileged: false
-    # Uncomment next line for SATA or NVME smartctl monitoring
-    cap_add:
-      #   Uncomment next line for SATA smartctl monitoring
-      - SYS_RAWIO
-    #   Uncomment next line for NVME smartctl monitoring
-    #   - SYS_ADMIN
-    # devices:
-    #   - "/dev/nvme0"
+    # No SMART plugin or SYS_RAWIO: the host is a VM whose virtual disk has no
+    # S.M.A.R.T. data. Drive health is Scrutiny's job, via its collector on
+    # the NAS.
 
     volumes:
       - /:/rootfs:ro
@@ -47,7 +42,6 @@ services:
       # - /var/run/libvirt/virtqemud-sock:/var/run/libvirt/libvirt-sock:ro
       # OR monolithic libvirt daemon
       # - /var/run/libvirt/libvirt-sock:/var/run/libvirt/libvirt-sock:ro
-      - /run/user/1000/podman/podman.sock:/run/user/1000/podman/podman.sock:ro
       - ${MNT_APPDATA:?MNT_APPDATA not set}/glances/config/glances.conf:/glances/conf/glances.conf
       # Uncomment for proper distro information in upper panel.
       # Works only for distros that do have this file (most of distros do).
