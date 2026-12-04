@@ -3,6 +3,9 @@ services:
   deploy-agent:
     build: .
     container_name: deploy-agent
+    # agent.py is PID 1 and never reaps orphans (healthcheck curls, git
+    # helpers), which pile up as zombies. tini reaps them.
+    init: true
     env_file:
       - path: .env
         required: false
