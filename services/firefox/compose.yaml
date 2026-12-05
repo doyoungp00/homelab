@@ -80,16 +80,10 @@ services:
       # internal healthcheck can't resolve its targets, and the VPN
       # restart-loops. DoH rides :443 and gets through.
       - DNS_UPSTREAM_RESOLVER_TYPE=doh
-    healthcheck:
-      interval: 10s
-      retries: 10
-      test:
-        - CMD
-        - wget
-        - "-q"
-        - "--spider"
-        - https://1.1.1.1
-      timeout: 5s
+    # Healthcheck is the image's own: it asks gluetun's health server
+    # (HEALTH_* settings), which already probes through the tunnel and
+    # restarts the VPN on failure. The old wget to 1.1.1.1 flapped unhealthy
+    # every few minutes while gluetun logged no VPN failure at all.
     image: qmcgaw/gluetun
     networks:
       - proxy
