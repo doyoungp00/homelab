@@ -1,0 +1,20 @@
+---
+# Runs on the NAS, by hand: Deploy Agent only deploys compose.yaml, on the
+# Docker VM. A second DNS server, so name lookups survive the VM being down.
+# Its settings are overwritten by adguardhome-sync; change them on the main
+# instance. See README.md.
+name: adguardhome-replica
+services:
+  adguardhome-replica:
+    container_name: adguardhome-replica
+    image: adguard/adguardhome:latest
+    ports:
+      - 53:53/tcp
+      - 53:53/udp
+      # The web UI and API, which adguardhome-sync on the Docker VM writes to.
+      - 3000:3000/tcp
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ${REPLICA_DIR:?REPLICA_DIR not set}/work:/opt/adguardhome/work
+      - ${REPLICA_DIR:?REPLICA_DIR not set}/conf:/opt/adguardhome/conf

@@ -7,6 +7,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | Service                                                                                | Description                                                              |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [AdGuard Home](services/adguardhome/README.md)                                         | Local DNS server with network-wide ad blocking and local domain rewrites |
+| [AdGuardHome Sync](services/adguardhome/README.md)                                     | Keeps the NAS's replica DNS server identical to the main one             |
 | [Anki Sync](services/anki-sync/README.md)                                              | Sync server for Anki flashcards                                          |
 | [Authentik](services/authentik/README.md)                                              | Single sign-on and user directory for every service                      |
 | [Bazarr](services/arr-stack/README.md)                                                 | Fetches subtitles for movies and TV shows                                |

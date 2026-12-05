@@ -71,6 +71,68 @@ services:
       - 'gatus[1].conditions=["[DNS_RCODE] == NOERROR"]'
       - gatus[1].alert=true
 
+  # Copies this instance's settings to the replica on the NAS
+  # (replica.compose.yaml), so the two answer identically. See the README.
+  adguardhome-sync:
+    container_name: adguardhome-sync
+    command: run
+    depends_on:
+      adguardhome:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+      - path: ../shared/env/base.env
+    environment:
+      # AdGuard Home has no read-only or scoped accounts, so this is the same
+      # login Homepage's widget uses rather than a second admin to keep.
+      - ORIGIN_URL=http://adguardhome:3000
+      - ORIGIN_USERNAME=${ADGUARD_HOMEPAGE_USER:?ADGUARD_HOMEPAGE_USER not set}
+      - ORIGIN_PASSWORD=${ADGUARD_HOMEPAGE_PASS:?ADGUARD_HOMEPAGE_PASS not set}
+      - REPLICA1_URL=http://${NAS_IP:?NAS_IP not set}:3000
+      - REPLICA1_USERNAME=${ADGUARD_HOMEPAGE_USER:?ADGUARD_HOMEPAGE_USER not set}
+      - REPLICA1_PASSWORD=${ADGUARD_HOMEPAGE_PASS:?ADGUARD_HOMEPAGE_PASS not set}
+      # Runs the replica's first-time setup with the login above, so a fresh
+      # replica needs no clicking through its install page.
+      - REPLICA1_AUTO_SETUP=true
+      - CRON=*/15 * * * *
+      # The router is the DHCP server. Copying DHCP settings would carry the
+      # origin's network interface name to a host that doesn't have it.
+      - FEATURES_DHCP_SERVER_CONFIG=false
+      - FEATURES_DHCP_STATIC_LEASES=false
+      # The API can trigger a sync and show its log, and every container on
+      # `proxy` can reach it. /livez and /readyz stay open for the checks.
+      - API_USERNAME=${ADGUARD_HOMEPAGE_USER:?ADGUARD_HOMEPAGE_USER not set}
+      - API_PASSWORD=${ADGUARD_HOMEPAGE_PASS:?ADGUARD_HOMEPAGE_PASS not set}
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test: ["CMD", "/opt/go/adguardhome-sync", "healthcheck"]
+      timeout: 5s
+    image: ghcr.io/bakito/adguardhome-sync:latest
+    networks:
+      - proxy
+    restart: unless-stopped
+    labels:
+      # Gatus
+      - gatus.enable=true
+      - gatus.name=AdGuard Sync
+      - gatus.group=Infra
+      # 200 only while the replica matches the origin. No alert: it can read
+      # as down between a settings change and the next sync.
+      - "gatus.url=http://adguardhome-sync:8080/readyz"
+      - gatus.interval=5m
+      - 'gatus.conditions=["[STATUS] == 200"]'
+      - gatus[1].name=AdGuard DNS (NAS)
+      - gatus[1].group=Infra
+      - "gatus[1].url=${NAS_IP:?NAS_IP not set}"
+      - gatus[1].interval=1m
+      - gatus[1].dns.query-name=example.com
+      - gatus[1].dns.query-type=A
+      - 'gatus[1].conditions=["[DNS_RCODE] == NOERROR"]'
+      - gatus[1].alert=true
+
 networks:
   proxy:
     external: true
