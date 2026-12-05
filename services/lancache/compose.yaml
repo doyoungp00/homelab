@@ -1,0 +1,97 @@
+---
+services:
+  lancache:
+    container_name: lancache
+    env_file:
+      - path: .env
+        required: false
+      - path: ../shared/env/base.env
+    environment:
+      # LRU eviction past this, so the NAS dataset never grows beyond it.
+      - CACHE_DISK_SIZE=500g
+      # UPSTREAM_DNS stays at the image's public default (8.8.8.8). Pointed at
+      # AdGuard, it would get the lancache.steamcontent.com rewrite back and
+      # proxy Steam to itself.
+    # Healthcheck is the image's own (curl /lancache-heartbeat).
+    image: lancachenet/monolithic:latest
+    networks:
+      proxy:
+        # steam-prefill resolves this name to find the cache, and Docker's DNS
+        # answers it here before AdGuard is asked. Only containers on `proxy`
+        # see it; LAN devices get it from AdGuard's rewrite (see README).
+        aliases:
+          - lancache.steamcontent.com
+    # No ports: Traefik owns :80, and forwards Steam's downloads here.
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ${MNT_LANCACHE:?MNT_LANCACHE not set}:/data/cache
+      - ${MNT_APPDATA:?MNT_APPDATA not set}/lancache/logs:/data/logs
+    labels:
+      # Traefik
+      - traefik.enable=true
+      # Plain HTTP on `web`: Steam downloads from a cache over HTTP only. It
+      # sends the CDN's hostname as Host, so routing is by Steam's user agent,
+      # the same thing Lancache itself identifies Steam by. Traefik's
+      # http->https redirect is lowered to priority 1 so this router wins.
+      - traefik.http.routers.lancache.entrypoints=web
+      - "traefik.http.routers.lancache.rule=HeaderRegexp(`User-Agent`, `^Valve/Steam HTTP Client`)"
+      # Port 80 may be forwarded from the internet. Without this, anyone could
+      # use the cache as a Steam download proxy on this connection.
+      - traefik.http.routers.lancache.middlewares=lancache-lan
+      - "traefik.http.middlewares.lancache-lan.ipallowlist.sourcerange=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      # One line per 1 MB chunk would flood the log CrowdSec reads.
+      - traefik.http.routers.lancache.observability.accesslogs=false
+      - traefik.http.services.lancache.loadbalancer.server.port=80
+      # Gatus
+      - gatus.enable=true
+      - gatus.name=Lancache
+      - gatus.group=Downloads
+      - "gatus.url=http://lancache/lancache-heartbeat"
+      - gatus.interval=5m
+      - 'gatus.conditions=["[STATUS] == 204"]'
+
+  # Downloads the games picked with `select-apps` through the cache twice a
+  # day (04:00, 16:00), so they're already local when a PC updates them.
+  steam-prefill:
+    cap_drop:
+      - ALL
+    container_name: steam-prefill
+    depends_on:
+      lancache:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      # No scheduler in the image. Sleeps until the next 04:00 or 16:00 (TZ
+      # from shared env), then prefills; never on start, so a redeploy doesn't
+      # kick off a run.
+      - |
+        while true; do
+          now=$$(date +%s)
+          for at in '04:00' '16:00' 'tomorrow 04:00'; do
+            next=$$(date -d "$$at" +%s)
+            [ "$$next" -gt "$$now" ] && break
+          done
+          sleep $$(( next - now ))
+          /app/SteamPrefill prefill --no-ansi --os windows linux
+        done
+    env_file:
+      - path: .env
+        required: false
+      - path: ../shared/env/base.env
+    image: tpill90/steam-lancache-prefill:latest
+    init: true
+    networks:
+      - proxy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # Steam login token and the selected apps.
+      - ${MNT_APPDATA:?MNT_APPDATA not set}/lancache/steam-prefill:/Config
+
+networks:
+  proxy:
+    external: true

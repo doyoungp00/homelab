@@ -35,6 +35,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [Immich Public Proxy](services/immich/README.md)                                       | Serves Immich shared links publicly without exposing Immich              |
 | [Jellyfin](services/jellyfin/README.md)                                                | Movie and TV streaming                                                   |
 | [Karakeep](services/karakeep/README.md)                                                | Bookmarking with page archiving and search                               |
+| [Lancache](services/lancache/README.md)                                                | Caches Steam game downloads on the NAS                                   |
 | [MeTube](services/metube/README.md)                                                    | Downloads videos from websites with yt-dlp                               |
 | [Navidrome](services/navidrome/README.md)                                              | Music streaming                                                          |
 | [ntfy](services/ntfy/README.md)                                                        | Simple HTTP pub-sub notifications                                        |
@@ -47,6 +48,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [slskd](services/slskd/README.md)                                                      | Soulseek client                                                          |
 | [Sonarr](services/arr-stack/README.md)                                                 | Monitors, downloads, and organizes TV shows                              |
 | [Speedtest Tracker](services/speedtest-tracker/README.md)                              | Scheduled internet speed tests with result history                       |
+| [Steam Prefill](services/lancache/README.md)                                           | Downloads chosen Steam games into Lancache twice a day                   |
 | [Suwayomi Downloads Processor](services/suwayomi-server-downloads-processor/README.md) | Moves Suwayomi downloads into its local library                          |
 | [Suwayomi-Server](services/arr-stack/README.md)                                        | Manga reader and downloader                                              |
 | [Traefik](services/traefik/README.md)                                                  | Reverse proxy with automatic TLS certificates                            |

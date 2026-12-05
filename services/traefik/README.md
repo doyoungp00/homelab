@@ -27,3 +27,5 @@ Traefik is a reverse proxy that routes requests to each service by hostname and 
 5. Access logs go to stdout for CrowdSec to read, and are capped at three 10MB files by the `logging` block.
 
 6. The `authentik` middleware (the login wall) is declared here too, for the same reason as `crowdsec`: a router that references a missing middleware is dropped. See the Authentik README.
+
+7. The HTTP-to-HTTPS redirect on `web` (port 80) has priority 1 instead of its near-maximum default, so routers on `web` can take precedence over it. Lancache's Steam router is the only one there. Everything else on port 80 is still redirected.
