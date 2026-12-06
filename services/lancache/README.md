@@ -22,7 +22,7 @@ With a slow internet link, installing a prefilled game doesn't use the internet 
 
 6. The AdGuard rewrite is synced to the replica too. While the Docker VM is down, Steam downloads fail. They don't fall back to the internet. To download in that state, remove the rewrite on the main instance, or temporarily point the PC at another DNS server.
 
-7. Steam Prefill runs at 04:00 and 16:00 (`TZ` from the shared env) and downloads every game picked with `select-apps`, for both Windows and Linux (`--os windows linux`). Linux PCs running a game through Proton download its Windows files, so the Windows files cover those; the Linux files are for games with a native Linux version. Files shared by both versions are cached once, but a native Linux game's OS-specific files take space twice. A game that's already cached and up to date is skipped, so a run only downloads new games and updates. A redeploy doesn't trigger a run. It finds the cache through a network alias for `lancache.steamcontent.com` on `proxy`, which Docker's DNS answers before AdGuard is asked, so it doesn't go through Traefik.
+7. Steam Prefill runs at 04:00 and 16:00 (`TZ` from the shared env) and downloads every game picked with `select-apps`, for both Windows and Linux (`--os windows linux`). Linux PCs running a game through Proton download its Windows files, so the Windows files cover those; the Linux files are for games with a native Linux version. Files shared by both versions are cached once, but a native Linux game's OS-specific files take space twice. A game that's already cached and up to date is skipped, so a run only downloads new games and updates. A redeploy doesn't trigger a run, but it does stop one in progress when it recreates the container; the next run picks up where the cache left off. It finds the cache through a network alias for `lancache.steamcontent.com` on `proxy`, which Docker's DNS answers before AdGuard is asked, so it doesn't go through Traefik.
 
 8. Prefill's Steam login token and game list are in `${MNT_APPDATA}/lancache/steam-prefill`. The password is used once, at first login, and is not saved.
 
@@ -38,6 +38,29 @@ With a slow internet link, installing a prefilled game doesn't use the internet 
    docker exec -it steam-prefill /app/SteamPrefill select-apps
    ```
 
-   This prompts for the Steam password and a Steam Guard code, then lists every game the account owns. Space toggles a game, Enter saves the list. Run it again at any time to change the list; the next scheduled run picks up the change. There's no web UI for this. The list is saved as Steam app IDs in `selectedAppsToPrefill.json` in the folder from note 8, which can also be edited by hand. To fill the cache right away instead of waiting for the next run, run `docker exec -it steam-prefill /app/SteamPrefill prefill`.
+   This prompts for the Steam password and a Steam Guard code, then lists every game the account owns. Space toggles a game, Enter saves the list. Run it again at any time to change the list; the next scheduled run picks up the change. There's no web UI for this. The list is saved as Steam app IDs in `selectedAppsToPrefill.json` in the folder from note 8, which can also be edited by hand. To fill the cache right away instead of waiting for the next run:
 
-4. To check that a PC is using the cache, download a game on it. The download should appear in `${MNT_APPDATA}/lancache/logs/access.log`. A second download of the same game should show `HIT` there and run at LAN speed.
+   ```bash
+   docker exec -d steam-prefill sh -c '/app/SteamPrefill prefill --no-ansi --os windows linux > /proc/1/fd/1 2>&1'
+   ```
+
+   `-d` keeps it running after the SSH session ends, and the redirect puts its output in `docker logs steam-prefill`. Don't start one while a run is already going; check with `docker top steam-prefill`.
+
+4. To check that a PC is using the cache, run `lclog` (below) and download a game on it. Its chunks should appear there, and a second download of the same game should show `HIT` and run at LAN speed. If nothing appears, `nslookup lancache.steamcontent.com` on the PC must return `HOST_IP`, and Steam has to be restarted after that's fixed.
+
+# Shortcuts
+
+There's no web UI, so these go in `~/.bashrc` on the Docker VM. They read through `docker exec`, because the logs and cache belong to the container's `www-data` and `${MNT_APPDATA}` isn't readable by the login user.
+
+```bash
+# Each chunk as it's served: HIT (from the NAS), MISS (from the internet), or BYPASS (not cacheable)
+alias lclog='docker exec lancache tail -f /data/logs/access.log | awk -F"\"" "{print \$8, \$2}"'
+# GB served per depot, split by HIT/MISS. Look up a depot ID at steamdb.info/depot/<id>/
+alias lcstats='docker exec lancache cat /data/logs/access.log | awk -F"\"" '"'"'{split($2,r," "); split(r[2],p,"/"); if(p[2]=="depot"){split($3,a," "); b[p[3]" "$8]+=a[2]}} END{for(k in b) printf "%-20s %8.2f GB\n",k,b[k]/1e9}'"'"' | sort -n'
+# Pick the games to prefill (interactive)
+alias lcpick='docker exec -it steam-prefill /app/SteamPrefill select-apps'
+# List the picked games and their sizes
+alias lcpicked='docker exec -it steam-prefill /app/SteamPrefill select-apps status'
+```
+
+Run `source ~/.bashrc` after adding them. A cache miss can't come in faster than the internet connection (100 Mbps is about 12 MB/s); anything faster is coming from the cache. `docker exec lancache du -sh /data/cache` shows how full the cache is.
