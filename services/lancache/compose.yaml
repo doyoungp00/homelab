@@ -12,7 +12,16 @@ services:
       # UPSTREAM_DNS stays at the image's public default (8.8.8.8). Pointed at
       # AdGuard, it would get the lancache.steamcontent.com rewrite back and
       # proxy Steam to itself.
-    # Healthcheck is the image's own (curl /lancache-heartbeat).
+    # The image's own check, with a longer timeout. The heartbeat shares
+    # nginx's workers with downloads, and they stall on NFS writes: during a
+    # prefill it took up to ~2s, so the image's 1s timeout flapped unhealthy
+    # while the cache was serving fine.
+    healthcheck:
+      interval: 1m
+      retries: 3
+      start_period: 2m
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/lancache-heartbeat"]
+      timeout: 10s
     image: lancachenet/monolithic:latest
     networks:
       proxy:
