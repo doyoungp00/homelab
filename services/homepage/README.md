@@ -17,3 +17,5 @@ Homepage is a dashboard with links and live widgets for every service in the sta
 2. Overlay files are appended to the matching repo file. They must not start with `---`, and should add new groups rather than extend existing ones. See the docstring in `hooks.py`.
 
 3. `{{HOMEPAGE_VAR_*}}` values must be declared in `compose.yaml`'s `environment`. Substitution silently stops working if they come from a mounted `.env` file.
+
+4. Homepage reads Docker through `docker-cache`, a read-only nginx proxy that caches Docker's answers for 15s, so container statuses can lag by that much. It runs as `user: "101:983"`, where `983` is this host's `docker` group ID. Check it with `getent group docker` on a new host: with the wrong ID, nginx can't open the socket and Homepage shows no cards.

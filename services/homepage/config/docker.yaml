@@ -6,5 +6,8 @@
 #   host: 127.0.0.1
 #   port: 2375
 
+# Through the caching proxy in compose.yaml, not the socket.
 my-docker:
-  socket: /var/run/docker.sock
+  # socket: /var/run/docker.sock
+  host: homepage-docker-cache
+  port: 2375

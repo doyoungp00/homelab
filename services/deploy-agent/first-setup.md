@@ -29,6 +29,8 @@ Commands use `<appdata>` for the value of `MNT_APPDATA`.
 
 5. **Addresses.** `HOST_IP` is this host and `NAS_IP` is the NAS. Traefik routes `nas.${DOMAIN_LOCAL}` to `${NAS_IP}:81` ([traefik/compose.yaml](../traefik/compose.yaml)) and Homepage's TrueNAS widget polls `${NAS_IP}:444`, so the NAS's web UI is expected on those two ports. If you pick different ports, change them there too.
 
+6. **Docker group.** Homepage's Docker cache (`docker-cache` in [homepage/compose.yaml](../homepage/compose.yaml)) runs as `user: "101:<docker gid>"` to read the Docker socket. Run `getent group docker` and put that group ID there, or Homepage shows no cards.
+
 # 2. Create the `proxy` network
 
 Every service, Deploy Agent included, joins this network as `external`, so it has to exist before anything starts:
