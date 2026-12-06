@@ -53,6 +53,8 @@ services:
     labels:
       # Traefik
       - traefik.enable=true
+      # Also on the internal docker-cache network, which Traefik can't reach.
+      - traefik.docker.network=proxy
       - traefik.http.routers.homepage.rule=Host(`dash.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}`)
       - traefik.http.routers.homepage.tls=true
       - traefik.http.routers.homepage.tls.certresolver=cloudflare
