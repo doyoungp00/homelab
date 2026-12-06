@@ -120,12 +120,13 @@ services:
     container_name: authentik-ldap
     depends_on:
       - authentik-server
-    env_file:
-      - path: .env
-        required: false
-      - path: ../shared/env/base.env
+    # No env_file, for the same reason as authentik-db: .env holds every
+    # blueprint secret, and loading it would recreate the outpost whenever
+    # one changes, and hand it secrets it never uses.
     environment:
       AUTHENTIK_HOST: http://authentik-server:9000
+      # Its logs are timestamped in local time.
+      TZ: ${TZ:?TZ not set}
       # The outpost's own token, from Applications > Outposts > LDAP >
       # View Deployment Info. A new Authentik database means a new token.
       AUTHENTIK_TOKEN: ${LDAP_OUTPOST_TOKEN:?LDAP_OUTPOST_TOKEN not set}
@@ -146,14 +147,15 @@ services:
 
   authentik-db:
     container_name: authentik-db
-    env_file:
-      - path: .env
-        required: false
-      - path: ../shared/env/base.env
+    # No env_file. .env holds every blueprint secret, and loading it here
+    # would recreate the database whenever one is added or changed, which
+    # (through `restart: true` above) restarts the server and worker and
+    # stalls them on the database lock. Only what Postgres reads is passed.
     environment:
       POSTGRES_DB: authentik
       POSTGRES_PASSWORD: ${PG_PASS:?PG_PASS not set}
       POSTGRES_USER: authentik
+      TZ: ${TZ:?TZ not set}
     healthcheck:
       interval: 30s
       retries: 5
