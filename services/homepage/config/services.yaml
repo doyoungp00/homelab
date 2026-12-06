@@ -20,7 +20,7 @@
             href: https://frigate.{{HOMEPAGE_VAR_DOMAIN_LOCAL}}/#{{HOMEPAGE_VAR_CAM1_ID}}
             widget:
                 type: mjpeg
-                stream: https://frigate-stream.{{HOMEPAGE_VAR_DOMAIN_LOCAL}}/api/{{HOMEPAGE_VAR_CAM1_ID}}?fps=24&h=480
+                stream: https://frigate-stream.{{HOMEPAGE_VAR_DOMAIN_LOCAL}}/api/{{HOMEPAGE_VAR_CAM1_ID}}?fps=5&h=360
 - Downloads:
       # Prowlarr, qBittorrent and Suwayomi all run with
       # network_mode: service:gluetun, so their Traefik and Gatus labels sit
