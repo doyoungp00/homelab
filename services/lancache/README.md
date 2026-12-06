@@ -14,7 +14,7 @@ With a slow internet link, installing a prefilled game doesn't use the internet 
 
 2. That route on port 80 only accepts private (RFC1918) addresses, in case port 80 is forwarded from the internet. Its requests are left out of Traefik's access log: there's one per 1 MB chunk, and CrowdSec reads that log.
 
-3. The cache is in `MNT_LANCACHE` (this service's secret, `/mnt/Hardpoint/lancache`), on the NAS's bulk pool, and is capped at 500 GB (`CACHE_DISK_SIZE`). When it's full, Lancache evicts the least recently used data. Logs go to `${MNT_APPDATA}/lancache/logs`.
+3. The cache is in `MNT_LANCACHE` (this service's secret, `/mnt/Hardpoint/lancache`), on the NAS's bulk pool, and is capped at 1 TB (`CACHE_DISK_SIZE`). When it's full, Lancache evicts the least recently used data. Logs go to `${MNT_APPDATA}/lancache/logs`.
 
 4. Lancache's nginx runs as `www-data` (UID 33), not `568`, so the NFS share has to let that user write. The cached data can be deleted at any time, since it just downloads again.
 

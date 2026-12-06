@@ -8,7 +8,7 @@ services:
       - path: ../shared/env/base.env
     environment:
       # LRU eviction past this, so the NAS dataset never grows beyond it.
-      - CACHE_DISK_SIZE=500g
+      - CACHE_DISK_SIZE=1000g
       # UPSTREAM_DNS stays at the image's public default (8.8.8.8). Pointed at
       # AdGuard, it would get the lancache.steamcontent.com rewrite back and
       # proxy Steam to itself.
