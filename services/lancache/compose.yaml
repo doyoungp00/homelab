@@ -19,6 +19,7 @@ services:
     healthcheck:
       interval: 1m
       retries: 3
+      start_interval: 10s
       start_period: 2m
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/lancache-heartbeat"]
       timeout: 10s

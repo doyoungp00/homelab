@@ -16,9 +16,10 @@ services:
         required: false
       - path: ../shared/env/base.env
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:3000 || exit 1
@@ -84,6 +85,11 @@ services:
     # (HEALTH_* settings), which already probes through the tunnel and
     # restarts the VPN on failure. The old wget to 1.1.1.1 flapped unhealthy
     # every few minutes while gluetun logged no VPN failure at all.
+    # Only the timings are overridden; see arr-stack's gluetun for why.
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: qmcgaw/gluetun
     networks:
       - proxy

@@ -62,6 +62,10 @@ services:
       # Authentik is the only way in: no password form and no local sign-up.
       # New people sign up through Authentik on their first login.
       - DISABLE_PASSWORD_AUTH=true
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: ghcr.io/karakeep-app/karakeep:release
     networks:
       - proxy

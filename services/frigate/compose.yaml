@@ -8,6 +8,10 @@ services:
       - path: ../shared/env/base.env
     devices:
       - /dev/dri/renderD128 # Intel/AMD GPU for ffmpeg hardware decoding
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: ghcr.io/blakeblackshear/frigate:stable
     networks:
       - proxy

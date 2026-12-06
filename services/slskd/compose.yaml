@@ -37,6 +37,10 @@ services:
       - SLSKD_SHARED_DIR=/shared
       - SLSKD_DOWNLOADS_DIR=/downloads
       - SLSKD_INCOMPLETE_DIR=/incomplete
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: slskd/slskd
     networks:
       - proxy

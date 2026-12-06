@@ -17,6 +17,10 @@ services:
       AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS:?PG_PASS not set}
       AUTHENTIK_POSTGRESQL__USER: authentik
       AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?AUTHENTIK_SECRET_KEY not set}
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     # Pinned: authentik's release notes list per-version upgrade steps, so
     # bump this deliberately rather than pulling whatever `latest` is.
     image: ghcr.io/goauthentik/server:2026.8.5
@@ -101,6 +105,10 @@ services:
       VAULTWARDEN_OIDC_CLIENT_SECRET: ${VAULTWARDEN_OIDC_CLIENT_SECRET:?VAULTWARDEN_OIDC_CLIENT_SECRET not set}
       WG_EASY_OIDC_CLIENT_ID: ${WG_EASY_OIDC_CLIENT_ID:?WG_EASY_OIDC_CLIENT_ID not set}
       WG_EASY_OIDC_CLIENT_SECRET: ${WG_EASY_OIDC_CLIENT_SECRET:?WG_EASY_OIDC_CLIENT_SECRET not set}
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: ghcr.io/goauthentik/server:2026.8.5
     networks:
       - authentik
@@ -130,6 +138,10 @@ services:
       # The outpost's own token, from Applications > Outposts > LDAP >
       # View Deployment Info. A new Authentik database means a new token.
       AUTHENTIK_TOKEN: ${LDAP_OUTPOST_TOKEN:?LDAP_OUTPOST_TOKEN not set}
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     # Same version as the server: outposts must match it.
     image: ghcr.io/goauthentik/ldap:2026.8.5
     networks:
@@ -157,9 +169,10 @@ services:
       POSTGRES_USER: authentik
       TZ: ${TZ:?TZ not set}
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 5
-      start_period: 20s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - pg_isready -d authentik -U authentik

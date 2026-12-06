@@ -11,6 +11,10 @@ services:
       # down: remove this and redeploy, or run Dockhand's emergency script
       # (see the README).
       - DISABLE_LOCAL_LOGIN=true
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: fnsys/dockhand:latest
     networks:
       - proxy

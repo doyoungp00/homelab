@@ -39,6 +39,9 @@ services:
     #   service: openvino # set to one of [armnn, cuda, rocm, openvino, openvino-wsl, rknn] for accelerated inference - use the `-wsl` version for WSL2 where applicable
     healthcheck:
       disable: false
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     # For hardware acceleration, add one of -[armnn, cuda, rocm, openvino, rknn] to the image tag.
     # Example tag: ${IMMICH_VERSION:-release}-cuda
     image: ghcr.io/immich-app/immich-machine-learning:v3-openvino
@@ -68,6 +71,9 @@ services:
     #   service: vaapi # set to one of [nvenc, quicksync, rkmpp, vaapi, vaapi-wsl] for accelerated transcoding
     healthcheck:
       disable: false
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: ghcr.io/immich-app/immich-server:v3
     # ports:
     #   - "2283:2283"
@@ -130,8 +136,10 @@ services:
           }
         }
     healthcheck:
+      interval: 60s
+      start_interval: 10s
       test: curl -sf -m 4 http://localhost:3000/share/healthcheck -o /dev/null || exit 1
-      start_period: 10s
+      start_period: 90s
       timeout: 5s
     # "4" follows releases within major version 4.
     image: alangrainger/immich-public-proxy:4
@@ -163,6 +171,9 @@ services:
     cap_drop:
       - NET_RAW
     healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
       test: redis-cli ping | grep -q PONG || exit 1
     image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
     networks:

@@ -19,7 +19,8 @@ services:
     healthcheck:
       interval: 60s
       retries: 3
-      start_period: 40s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - wget -q --tries=1 http://127.0.0.1:80/v1/health -O - | grep -Eo '"healthy"\s*:\s*true' || exit 1

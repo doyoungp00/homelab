@@ -29,9 +29,10 @@ services:
       # Only show containers matching a filter. See https://dozzle.dev/guide/filters
       # - DOZZLE_FILTER=label=com.example.app
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         # Dozzle's image is built FROM scratch - no shell, no curl/wget.
         # Its binary ships a built-in healthcheck subcommand instead.

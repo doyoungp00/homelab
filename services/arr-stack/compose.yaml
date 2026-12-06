@@ -7,9 +7,10 @@ services:
         required: false
       - path: ../shared/env/base.env
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:6767 || exit 1
@@ -64,9 +65,10 @@ services:
       - UMASK=022
       # - TZ=Etc/UTC
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:11011/health || exit 1
@@ -113,9 +115,10 @@ services:
       - LOG_HTML=${LOG_HTML:-false}
       - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:8191 || exit 1
@@ -164,9 +167,10 @@ services:
       # whatever reaches it. The API still requires its key.
       - PROWLARR__AUTH__METHOD=External
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:9696 || exit 1
@@ -198,9 +202,10 @@ services:
       # See prowlarr.
       - RADARR__AUTH__METHOD=External
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:7878 || exit 1
@@ -257,9 +262,10 @@ services:
       # returned 500s and blank pages.
       - NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - wget -q --spider http://localhost:5055/api/v1/settings/public || exit 1
@@ -315,9 +321,10 @@ services:
       # See prowlarr.
       - SONARR__AUTH__METHOD=External
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:8989 || exit 1
@@ -400,12 +407,15 @@ services:
     # (HEALTH_* settings), which already probes through the tunnel and
     # restarts the VPN on failure. The old wget to 1.1.1.1 flapped unhealthy
     # every few minutes while gluetun logged no VPN failure at all.
-    # Only the grace period is overridden; the daemon fills in the image's
-    # test/interval/retries. The image's 10s (+3x5s retries) is shorter than
-    # the ~20s the tunnel and DoH take to come up, so `compose up` saw
-    # gluetun unhealthy, aborted, and left prowlarr/qbittorrent/suwayomi
-    # recreated but never started. A pass still turns healthy immediately.
+    # Only the timings are overridden; the daemon keeps the image's test.
+    # The image's 10s grace (+3x5s retries) is shorter than the ~20s the
+    # tunnel and DoH take to come up, so `compose up` saw gluetun unhealthy,
+    # aborted, and left prowlarr/qbittorrent/suwayomi recreated but never
+    # started. start_interval keeps startup checks quick; a pass turns
+    # healthy immediately.
     healthcheck:
+      interval: 60s
+      start_interval: 10s
       start_period: 90s
     image: qmcgaw/gluetun
     networks:
@@ -493,9 +503,10 @@ services:
     environment:
       - WEBUI_PORT=8080
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:8080 || exit 1
@@ -522,9 +533,10 @@ services:
       - AUTH_USERNAME=${SUWAYOMI_AUTH_USER:?SUWAYOMI_AUTH_USER not set}
       - AUTH_PASSWORD=${SUWAYOMI_AUTH_PASS:?SUWAYOMI_AUTH_PASS not set}
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:4567 || exit 1

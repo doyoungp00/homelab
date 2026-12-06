@@ -26,8 +26,10 @@ services:
       # clients' own expiry checks.
       SSO_AUTH_ONLY_NOT_SESSION: "true"
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:80 || exit 1

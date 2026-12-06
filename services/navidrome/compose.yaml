@@ -15,9 +15,10 @@ services:
       # Without this entry the plugin loads and is never asked for anything.
       - ND_LYRICSPRIORITY=.ttml,.yaml,.yml,.elrc,.lrc,.srt,.txt,embedded,nd-lyrics
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:4533 || exit 1

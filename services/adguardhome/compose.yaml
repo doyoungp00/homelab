@@ -9,9 +9,10 @@ services:
     environment:
       - ADGUARD_HOME_DEFAULT_WEB_PORT=3000
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         # AdGuard Home's image is Alpine/busybox-based - no curl, only wget.
         - CMD
@@ -105,9 +106,10 @@ services:
       - API_USERNAME=${ADGUARD_HOMEPAGE_USER:?ADGUARD_HOMEPAGE_USER not set}
       - API_PASSWORD=${ADGUARD_HOMEPAGE_PASS:?ADGUARD_HOMEPAGE_PASS not set}
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test: ["CMD", "/opt/go/adguardhome-sync", "healthcheck"]
       timeout: 5s
     image: ghcr.io/bakito/adguardhome-sync:latest

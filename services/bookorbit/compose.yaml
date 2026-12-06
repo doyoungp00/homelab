@@ -34,9 +34,10 @@ services:
       POSTGRES_USER: bookorbit
       SETUP_BOOTSTRAP_TOKEN: ${SETUP_BOOTSTRAP_TOKEN:?SETUP_BOOTSTRAP_TOKEN not set}
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 60s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - node -e "fetch('http://127.0.0.1:3000').then(r => process.exit(Number(r.status >= 400)), () => process.exit(1))"
@@ -110,9 +111,10 @@ services:
   kokoro:
     container_name: bookorbit-kokoro
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 5
-      start_period: 60s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8880/v1/audio/voices')"
@@ -135,9 +137,10 @@ services:
       POSTGRES_PASSWORD: ${BOOKORBIT_DB_PASSWORD:?BOOKORBIT_DB_PASSWORD not set}
       POSTGRES_USER: bookorbit
     healthcheck:
-      interval: 10s
+      interval: 60s
       retries: 10
-      start_period: 20s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"

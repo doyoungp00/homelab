@@ -20,11 +20,12 @@ services:
       # service's data the same way whether it runs in here or on the host.
       - APPDATA_DIR=/appdata
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
       # agent.py only starts listening after its initial reconcile. Usually
       # fast (diff-only), but a genuine first-ever clone force-redeploys
       # every service in the stack, which can take minutes.
+      start_interval: 10s
       start_period: 180s
       test:
         # /health answers 204 and is left out of the agent's request log, so

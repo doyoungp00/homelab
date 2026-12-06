@@ -37,6 +37,10 @@ services:
       # Off: every wg-easy user is an administrator, so accounts are linked
       # by hand from their settings instead of created on first login.
       - OAUTH_AUTO_REGISTER=false
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: ghcr.io/wg-easy/wg-easy:15
     # Single network on purpose: wg-easy's MASQUERADE hook is pinned to eth0,
     # and with a second network Docker is free to put the default route on

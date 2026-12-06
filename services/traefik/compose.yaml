@@ -50,9 +50,10 @@ services:
       - path: .env
         required: false
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD
         - wget

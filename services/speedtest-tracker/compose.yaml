@@ -14,11 +14,12 @@ services:
       - DB_CONNECTION=sqlite
       - SPEEDTEST_SCHEDULE=0 * * * *
     healthcheck:
+      start_interval: 10s
       test:
         ["CMD-SHELL", "curl -fsS http://127.0.0.1/api/healthcheck || exit 1"]
       interval: 60s
       retries: 3
-      start_period: 60s
+      start_period: 90s
       timeout: 10s
     image: lscr.io/linuxserver/speedtest-tracker:latest
     networks:

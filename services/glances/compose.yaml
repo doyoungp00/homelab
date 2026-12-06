@@ -15,10 +15,11 @@ services:
       - PYTHONPYCACHEPREFIX=/tmp/py_caches
     healthcheck:
       test: ["CMD", "curl", "-f", "http://172.16.25.1:61208/api/4/status"]
-      interval: 30s
+      interval: 60s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_interval: 10s
+      start_period: 90s
     # See all images tags here: https://hub.docker.com/r/nicolargo/glances/tags
     image: nicolargo/glances:latest-full
     restart: always

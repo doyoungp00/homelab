@@ -25,6 +25,10 @@ services:
       # If that proxy's login is turned on, the URL needs it:
       # http://user:password@firefox-gluetun:8888
       - 'YTDL_OPTIONS_PRESETS={"VPN": {"proxy": "http://firefox-gluetun:8888"}}'
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: ghcr.io/alexta69/metube:latest
     networks:
       - proxy

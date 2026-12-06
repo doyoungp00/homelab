@@ -31,6 +31,10 @@ services:
       # Optional: the widget just fails to load while these are empty.
       HOMEPAGE_VAR_QBIT_USER: ${HOMEPAGE_QBIT_USER:-}
       HOMEPAGE_VAR_QBIT_PASS: ${HOMEPAGE_QBIT_PASS:-}
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: ghcr.io/gethomepage/homepage:latest
     networks:
       - proxy

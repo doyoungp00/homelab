@@ -11,6 +11,10 @@ services:
     # Optional - alternative address used for autodiscovery
     environment:
       - "JELLYFIN_PublishedServerUrl=https://jellyfin.${DOMAIN_PUBLIC:?DOMAIN_PUBLIC not set}"
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: jellyfin/jellyfin
     networks:
       - proxy

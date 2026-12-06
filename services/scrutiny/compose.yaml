@@ -7,9 +7,10 @@ services:
         required: false
       - path: ../shared/env/base.env
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - curl -fSs http://127.0.0.1:8080 || exit 1

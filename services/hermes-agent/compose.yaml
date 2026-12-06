@@ -81,9 +81,10 @@ services:
       # Owner credential for `gbrain mcp admin`; stable across restarts.
       - GBRAIN_ADMIN_BOOTSTRAP_TOKEN=${GBRAIN_ADMIN_BOOTSTRAP_TOKEN:?GBRAIN_ADMIN_BOOTSTRAP_TOKEN not set}
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 60s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD
         - bun
@@ -145,9 +146,10 @@ services:
       POSTGRES_PASSWORD: ${GBRAIN_DB_PASSWORD:?GBRAIN_DB_PASSWORD not set}
       POSTGRES_USER: gbrain
     healthcheck:
-      interval: 10s
+      interval: 60s
       retries: 10
-      start_period: 20s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"

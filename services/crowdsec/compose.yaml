@@ -22,9 +22,10 @@ services:
       # container loading .env would receive.
       - BOUNCER_KEY_TRAEFIK=${CROWDSEC_LAPI_KEY:?CROWDSEC_LAPI_KEY not set}
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
       # First boot downloads the hub collections before LAPI answers.
+      start_interval: 10s
       start_period: 120s
       test:
         - CMD
@@ -82,9 +83,10 @@ services:
       # else is refused (unmatchedRole defaults to deny).
       CONFIG_AUTH_OIDC_ADMIN_GROUPS: "[admins]"
     healthcheck:
-      interval: 30s
+      interval: 60s
       retries: 3
-      start_period: 60s
+      start_interval: 10s
+      start_period: 90s
       test:
         # /api/health stays public when login is on.
         - CMD-SHELL

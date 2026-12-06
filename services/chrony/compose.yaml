@@ -1,6 +1,10 @@
 services:
   ntp:
     container_name: chrony
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: dockurr/chrony
     env_file:
       - path: .env

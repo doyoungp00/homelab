@@ -65,9 +65,10 @@ services:
       PHOTON_API_KEY: ${PHOTON_API_KEY:-}
       PHOTON_API_USE_HTTPS: true
     healthcheck:
-      interval: 10s
+      interval: 60s
       retries: 30
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - wget -qO - http://127.0.0.1:3000/api/v1/health | grep -q '"status"\s*:\s*"ok"'
@@ -126,9 +127,10 @@ services:
       POSTGRES_PASSWORD: ${DAWARICH_DB_PASSWORD:?DAWARICH_DB_PASSWORD not set}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
     healthcheck:
-      interval: 10s
+      interval: 60s
       retries: 5
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test:
         - CMD-SHELL
         - pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-dawarich_development}
@@ -155,9 +157,10 @@ services:
         required: false
       - path: ../shared/env/base.env
     healthcheck:
-      interval: 10s
+      interval: 60s
       retries: 5
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
       timeout: 10s
     image: redis:7.4-alpine
@@ -211,9 +214,10 @@ services:
       SELF_HOSTED: ${SELF_HOSTED:-true}
       STORE_GEODATA: ${STORE_GEODATA:-true}
     healthcheck:
-      interval: 10s
+      interval: 60s
       retries: 30
-      start_period: 30s
+      start_interval: 10s
+      start_period: 90s
       test: ["CMD-SHELL", "pgrep -f sidekiq"]
       timeout: 10s
     image: freikin/dawarich:latest

@@ -6,6 +6,10 @@ services:
       - path: .env
         required: false
       - path: ../shared/env/base.env
+    healthcheck:
+      interval: 60s
+      start_interval: 10s
+      start_period: 90s
     image: filebrowser/filebrowser
     networks:
       - proxy
