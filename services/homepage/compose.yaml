@@ -89,7 +89,10 @@ services:
     # Its own network, so only Homepage can reach it; not on `proxy`.
     networks:
       - docker-cache
-    read_only: true
+    # Not read_only: compose writes `configs: content:` into the container
+    # after creating it, which a read-only rootfs refuses ("container rootfs
+    # is marked read-only").
+    # read_only: true
     restart: unless-stopped
     # Owned by nginx's uid: tmpfs mounts are root-owned otherwise, and nginx
     # runs unprivileged here (see `user`), so it couldn't write its cache or
