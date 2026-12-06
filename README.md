@@ -114,4 +114,73 @@ Only Deploy Agent is set up by hand. Once it's running, it deploys every other s
 4. Decrypt Deploy Agent's `WEBHOOK_SECRET`.
 5. Build and launch Deploy Agent, then trigger the first full deploy.
 
-The first deploy starts every service and can take several minutes. Some services need extra setup afterwards. Check the **Notes** in each service's README.
+The first deploy starts every service and can take several minutes. Some settings live in each service's own database rather than in this repo, so they need doing by hand afterwards. See [After a fresh deploy](#after-a-fresh-deploy).
+
+# After a fresh deploy
+
+What to do by hand when services start with empty appdata, either on a new host or after their data is lost. Restoring appdata from a backup makes all of this unnecessary. Work top to bottom: later steps need the earlier ones.
+
+Things that run on the NAS (the AdGuard Home replica, the Scrutiny collector) keep their own data and aren't affected.
+
+## 1. DNS
+
+[AdGuard Home](services/adguardhome/README.md) starts unconfigured, and no `${DOMAIN_LOCAL}` hostname resolves until it's set up.
+
+- [ ] Run its first-time setup with `ADGUARD_HOMEPAGE_USER` and `ADGUARD_HOMEPAGE_PASS` from its `secret.sops.env` as the login. Homepage's widget and AdGuardHome Sync both log in with it.
+- [ ] Add the DNS rewrites:
+  - [ ] Local domains (`<service>.${DOMAIN_LOCAL}`) → `HOST_IP`.
+  - [ ] `lancache.steamcontent.com` → `HOST_IP`, for [Lancache](services/lancache/README.md).
+  - [ ] Optionally, NTP hostnames hard-coded in devices → `HOST_IP`, for [Chrony](services/chrony/README.md).
+- [ ] Set filters, upstream servers, and clients. Sync copies all of it to the replica within 15 minutes.
+
+## 2. Single sign-on
+
+Blueprints create Authentik's groups, providers, and applications on their own (**Customization → Blueprints** should show every `homelab - *` entry as successful). People aren't created by blueprints.
+
+- [ ] Finish [Authentik](services/authentik/README.md)'s initial setup at `https://auth.${DOMAIN_PUBLIC}/if/flow/initial-setup/`.
+- [ ] Create each person and add them to `admins` or `family`. See "Adding a person" in its README.
+
+## 3. Logins configured inside each app
+
+Authentik's side is in this repo. The app's side is stored in the app's database and has to be entered again. Each README has the field-by-field steps:
+
+- [ ] [BookOrbit](services/bookorbit/README.md): create the first admin with `SETUP_BOOTSTRAP_TOKEN`, then "Setting up OIDC".
+- [ ] [Cleanuparr](services/arr-stack/README.md): "Setting up OIDC".
+- [ ] [CrowdSec Web UI](services/crowdsec/README.md): "Setting up the web UI". It also needs the LAPI registration redone if CrowdSec's own data was lost.
+- [ ] [Dockhand](services/dockhand/README.md): "Setting up OIDC".
+- [ ] [Immich](services/immich/README.md): "Setting up OIDC", and set the external domain (see "Sharing with family").
+- [ ] [Jellyfin](services/jellyfin/README.md): "Setting up LDAP".
+- [ ] [Nextcloud AIO](services/nextcloud-aio/README.md): "Setting up OIDC".
+
+Karakeep, Dawarich, Dozzle, wg-easy, and Vaultwarden read their login settings from this repo and need nothing here.
+
+## 4. Other in-app setup
+
+- [ ] [Navidrome](services/navidrome/README.md): create each person's account (it doesn't use Authentik), enable the lyrics plugin under **Settings → Plugins**, and turn on **Write lyrics to sidecar files** (notes 3 and 5).
+- [ ] [qBittorrent](services/arr-stack/README.md): enable "Bypass authentication for clients on localhost", or Gluetun can't set the forwarded port (note 4).
+- [ ] Sonarr, Radarr, Prowlarr, Bazarr, and Seerr: reconnect them to each other, to qBittorrent, and to Jellyfin. Those connections are in their own databases, and each app generates a new API key on a fresh start.
+- [ ] [Lancache](services/lancache/README.md): log Steam Prefill in and pick the games again (see "Setup").
+- [ ] [Hermes Agent](services/hermes-agent/README.md): initialize gbrain, mint its token, and connect Hermes to it (see "Setting up").
+
+## 5. Homepage widget keys
+
+Some widgets use a key that's created inside the app, so the value in `secret.sops.env` stops working when the app's data is lost. For each one, create a new key in the app, put it in that service's `secret.sops.env`, and push. Until then the widget shows an error, but the card still links to the service.
+
+| Widget                                                    | Secret                                                   | Where it comes from                                                   |
+| --------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------- |
+| [AdGuard Home](services/adguardhome/README.md)            | `ADGUARD_HOMEPAGE_USER`, `ADGUARD_HOMEPAGE_PASS`         | The login from step 1                                                 |
+| [Bazarr](services/arr-stack/README.md)                    | `BAZARR_HOMEPAGE_KEY`                                    | Bazarr's API key, in its settings                                     |
+| [BookOrbit](services/bookorbit/README.md)                 | `BOOKORBIT_HOMEPAGE_KEY`                                 | An API key named `homepage` (see "Homepage widget")                   |
+| [Dockhand](services/dockhand/README.md)                   | `DOCKHAND_HOMEPAGE_KEY`                                  | An API token named `homepage` (see "Homepage widget")                 |
+| [File Browser](services/filebrowser/README.md)            | `FILEBROWSER_USER`, `FILEBROWSER_PASS`                   | A File Browser account with this login                                |
+| [Immich](services/immich/README.md)                       | `IMMICH_HOMEPAGE_KEY`                                    | An API key from an admin's account settings                           |
+| [Jellyfin](services/jellyfin/README.md)                   | `JELLYFIN_HOMEPAGE_KEY`                                  | **Dashboard → API Keys**                                              |
+| [Karakeep](services/karakeep/README.md)                   | `KARAKEEP_HOMEPAGE_KEY`                                  | An API key from its user settings                                     |
+| [Navidrome](services/navidrome/README.md)                 | `NAVIDROME_HOMEPAGE_TOKEN`, `NAVIDROME_HOMEPAGE_SALT`    | The Subsonic token (`md5(password + salt)`) of a Navidrome account    |
+| [Nextcloud AIO](services/nextcloud-aio/README.md)         | `NEXTCLOUD_HOMEPAGE_USER`, `NEXTCLOUD_HOMEPAGE_PASS`     | A Nextcloud account with this login                                   |
+| [Radarr](services/arr-stack/README.md)                    | `RADARR_HOMEPAGE_KEY`                                    | **Settings → General → API Key**                                      |
+| [Seerr](services/arr-stack/README.md)                     | `SEERR_HOMEPAGE_KEY`                                     | **Settings → General → API Key**                                      |
+| [Sonarr](services/arr-stack/README.md)                    | `SONARR_HOMEPAGE_KEY`                                    | **Settings → General → API Key**                                      |
+| [Speedtest Tracker](services/speedtest-tracker/README.md) | `SPEEDTEST_HOMEPAGE_KEY`                                 | An API token from its settings                                        |
+
+ntfy, slskd, Traefik, and wg-easy take their widget credentials from this repo and need nothing here.
