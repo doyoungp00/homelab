@@ -17,6 +17,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [Cloudflare DDNS](services/cloudflare-ddns/README.md)                                  | Keeps public DNS records pointed at the public IP                        |
 | [code-server](services/code-server/README.md)                                          | VS Code in the browser, with the tools to work on this repo              |
 | [CrowdSec](services/crowdsec/README.md)                                                | Intrusion detection and WAF for Traefik                                  |
+| [CrowdSec Web UI](services/crowdsec/README.md)                                         | Dashboard for CrowdSec alerts, bans, and attack trends                   |
 | [Dawarich](services/dawarich/README.md)                                                | Location history tracker                                                 |
 | [Deploy Agent](services/deploy-agent/README.md)                                        | Deploys changes pushed to this repo                                      |
 | [Dockhand](services/dockhand/README.md)                                                | Docker container and stack management UI                                 |

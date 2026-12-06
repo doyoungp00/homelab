@@ -46,11 +46,7 @@ services:
     labels:
       # No Traefik router: LAPI (8080) and AppSec (7422) are reached over the
       # proxy network by the bouncer plugin only, never from a browser.
-      # Homepage
-      - homepage.group=Infra
-      - homepage.name=CrowdSec
-      - homepage.icon=crowdsec.png
-      - homepage.description=Intrusion detection and WAF for Traefik
+      # No Homepage card: it has no link, and CrowdSec Web UI's card covers it.
       # Gatus
       - gatus.enable=true
       - gatus.name=CrowdSec LAPI
@@ -59,6 +55,79 @@ services:
       - gatus.interval=5m
       - 'gatus.conditions=["[STATUS] == 200"]'
       - gatus.alert=true
+
+  # Dashboard for CrowdSec's alerts and decisions. Talks to LAPI as a watcher
+  # machine (registered once by hand; see README "Setting up the web UI").
+  crowdsec-web-ui:
+    cap_drop:
+      - ALL
+    container_name: crowdsec-web-ui
+    depends_on:
+      crowdsec:
+        condition: service_healthy
+    # No env_file: .env also holds the Traefik bouncer key, which this
+    # container has no use for. Values below are interpolated from it instead.
+    environment:
+      CONFIG_INSTANCE_LAPI_URL: http://crowdsec:8080
+      CONFIG_INSTANCE_LAPI_AUTH_USERNAME: crowdsec-web-ui
+      CONFIG_INSTANCE_LAPI_AUTH_PASSWORD: ${CROWDSEC_WEB_UI_LAPI_PASSWORD:?CROWDSEC_WEB_UI_LAPI_PASSWORD not set}
+      # Login through Authentik (authentik/blueprints/crowdsec-web-ui.yaml).
+      # The id and secret must match the copies in authentik's secret.sops.env.
+      CONFIG_AUTH_OIDC_ISSUER_URL: https://auth.${DOMAIN_PUBLIC:?DOMAIN_PUBLIC not set}/application/o/crowdsec-web-ui/
+      CONFIG_AUTH_OIDC_CLIENT_ID: ${CROWDSEC_WEB_UI_OIDC_CLIENT_ID:?CROWDSEC_WEB_UI_OIDC_CLIENT_ID not set}
+      CONFIG_AUTH_OIDC_CLIENT_SECRET: ${CROWDSEC_WEB_UI_OIDC_CLIENT_SECRET:?CROWDSEC_WEB_UI_OIDC_CLIENT_SECRET not set}
+      # Role comes from Authentik's `groups` claim: admins get admin, anyone
+      # else is refused (unmatchedRole defaults to deny).
+      CONFIG_AUTH_OIDC_ADMIN_GROUPS: "[admins]"
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 60s
+      test:
+        # /api/health stays public when login is on.
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(Number(!r.ok)), () => process.exit(1))"
+      timeout: 10s
+    image: ghcr.io/theduffman85/crowdsec-web-ui:latest
+    init: true
+    networks:
+      - proxy
+    # ports:
+    #   - "3000:3000"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # The image's default is node (1000). hooks.py creates the data directory
+    # owned by 568, since Docker would create it as root.
+    user: "568:568"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # Users, notification rules, saved filters, and the generated session
+      # and notification secrets (state.db), plus a rebuildable alert cache.
+      - ${MNT_APPDATA:?MNT_APPDATA not set}/crowdsec/web-ui:/app/data
+    labels:
+      # Traefik
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.crowdsec-web-ui.rule=Host(`crowdsec.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}`)
+      - traefik.http.routers.crowdsec-web-ui.tls=true
+      - traefik.http.routers.crowdsec-web-ui.tls.certresolver=cloudflare
+      # It can ban and unban IPs, so admins only in front of its own login too.
+      - traefik.http.routers.crowdsec-web-ui.middlewares=authentik@docker
+      - traefik.http.services.crowdsec-web-ui.loadbalancer.server.port=3000
+      # Homepage
+      - homepage.group=Infra
+      - homepage.name=CrowdSec Web UI
+      - homepage.icon=crowdsec.png
+      - "homepage.href=https://crowdsec.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
+      - homepage.description=CrowdSec alerts, bans, and attack trends
+      # Gatus
+      - gatus.enable=true
+      - gatus.name=CrowdSec Web UI
+      - gatus.group=Infra
+      - "gatus.url=http://crowdsec-web-ui:3000/api/health"
+      - gatus.interval=10m
+      - 'gatus.conditions=["[STATUS] == 200"]'
 
 networks:
   proxy:

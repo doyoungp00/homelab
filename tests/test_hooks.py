@@ -512,6 +512,40 @@ class TestHermesAgentHook:
         assert index.read_text() == "edited by the agent\n"
 
 
+class TestCrowdsecHook:
+    """The real hook. The web UI runs as 568 and can't create its SQLite
+    databases in a root-owned /app/data, which is what Docker would create."""
+
+    @pytest.fixture
+    def service_dir(self, tmp_path: Path) -> Path:
+        service_dir = tmp_path / "crowdsec"
+        real = Path(__file__).resolve().parent.parent / "services/crowdsec"
+        service_dir.mkdir()
+        for name in ("hooks.py", "acquis.yaml"):
+            (service_dir / name).write_text((real / name).read_text())
+        return service_dir
+
+    def test_creates_web_ui_data_owned_by_568(
+        self, service_dir: Path, appdata: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        chowned: list[tuple[str, int, int]] = []
+        monkeypatch.setattr("os.chown", lambda path, uid, gid: chowned.append((Path(path).name, uid, gid)))
+
+        assert fire(service_dir) is True  # first sync of acquis.yaml
+
+        assert (appdata / "crowdsec/web-ui").is_dir()
+        assert ("web-ui", 568, 568) in chowned
+
+    def test_directory_alone_does_not_ask_for_a_recreate(
+        self, service_dir: Path, appdata: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("os.chown", lambda *a: None)
+        fire(service_dir)
+        (appdata / "crowdsec/web-ui").rmdir()
+
+        assert fire(service_dir) is False
+
+
 class TestDeployIntegration:
     def run_apply(
         self,
