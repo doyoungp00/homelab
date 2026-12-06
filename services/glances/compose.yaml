@@ -21,7 +21,10 @@ services:
       start_interval: 10s
       start_period: 90s
     # See all images tags here: https://hub.docker.com/r/nicolargo/glances/tags
-    image: nicolargo/glances:latest-full
+    # Pinned to v4: Glances 5 moved the API to /api/5 (404 on /api/4), dropped
+    # /status, and wraps list endpoints in {"data": [...]}, which Homepage's
+    # glances widget (v2.9.1) can't read. Unpin once Homepage supports v5.
+    image: nicolargo/glances:4.5.10-full
     restart: always
 
     pid: "host"
