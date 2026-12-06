@@ -400,6 +400,13 @@ services:
     # (HEALTH_* settings), which already probes through the tunnel and
     # restarts the VPN on failure. The old wget to 1.1.1.1 flapped unhealthy
     # every few minutes while gluetun logged no VPN failure at all.
+    # Only the grace period is overridden; the daemon fills in the image's
+    # test/interval/retries. The image's 10s (+3x5s retries) is shorter than
+    # the ~20s the tunnel and DoH take to come up, so `compose up` saw
+    # gluetun unhealthy, aborted, and left prowlarr/qbittorrent/suwayomi
+    # recreated but never started. A pass still turns healthy immediately.
+    healthcheck:
+      start_period: 90s
     image: qmcgaw/gluetun
     networks:
       - proxy
