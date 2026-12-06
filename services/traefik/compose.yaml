@@ -117,6 +117,8 @@ services:
       # container so the middleware still resolves when crowdsec is down or
       # not yet deployed — otherwise every route 404s on a missing middleware.
       - traefik.http.middlewares.crowdsec.plugin.bouncer.enabled=true
+      # Must match CROWDSEC_LAPI_KEY in crowdsec's secret.sops.env, which
+      # registers this bouncer.
       - "traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclapikey=${CROWDSEC_LAPI_KEY:?CROWDSEC_LAPI_KEY not set}"
       - traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclapihost=crowdsec:8080
       # stream mode keeps a local copy of the decision list and refreshes it

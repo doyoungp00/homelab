@@ -16,8 +16,10 @@ services:
       # Fixes the LAPI machine name so repeated boots update one machine
       # instead of registering a new random one each time.
       - CUSTOM_HOSTNAME=crowdsec
-      # Registers the Traefik plugin's bouncer at startup (idempotent). Same
-      # value the plugin presents, hence a shared secret rather than two.
+      # Registers the Traefik plugin's bouncer at startup (idempotent). The
+      # same value the plugin presents: it's in both crowdsec's and traefik's
+      # secret.sops.env, which must match. Not in the shared env, which every
+      # container loading .env would receive.
       - BOUNCER_KEY_TRAEFIK=${CROWDSEC_LAPI_KEY:?CROWDSEC_LAPI_KEY not set}
     healthcheck:
       interval: 30s
