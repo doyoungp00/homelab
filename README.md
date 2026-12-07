@@ -36,7 +36,6 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [Immich Public Proxy](services/immich/README.md)                                       | Serves Immich shared links publicly without exposing Immich              |
 | [Jellyfin](services/jellyfin/README.md)                                                | Movie and TV streaming                                                   |
 | [Karakeep](services/karakeep/README.md)                                                | Bookmarking with page archiving and search                               |
-| [Lancache](services/lancache/README.md)                                                | Caches Steam game downloads on the NAS                                   |
 | [MeTube](services/metube/README.md)                                                    | Downloads videos from websites with yt-dlp                               |
 | [Navidrome](services/navidrome/README.md)                                              | Music streaming                                                          |
 | [ntfy](services/ntfy/README.md)                                                        | Simple HTTP pub-sub notifications                                        |
@@ -49,7 +48,6 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [slskd](services/slskd/README.md)                                                      | Soulseek client                                                          |
 | [Sonarr](services/arr-stack/README.md)                                                 | Monitors, downloads, and organizes TV shows                              |
 | [Speedtest Tracker](services/speedtest-tracker/README.md)                              | Scheduled internet speed tests with result history                       |
-| [Steam Prefill](services/lancache/README.md)                                           | Downloads chosen Steam games into Lancache twice a day                   |
 | [Suwayomi Downloads Processor](services/suwayomi-server-downloads-processor/README.md) | Moves Suwayomi downloads into its local library                          |
 | [Suwayomi-Server](services/arr-stack/README.md)                                        | Manga reader and downloader                                              |
 | [Traefik](services/traefik/README.md)                                                  | Reverse proxy with automatic TLS certificates                            |
@@ -129,7 +127,6 @@ Things that run on the NAS (the AdGuard Home replica, the Scrutiny collector) ke
 - [ ] Run its first-time setup with `ADGUARD_HOMEPAGE_USER` and `ADGUARD_HOMEPAGE_PASS` from its `secret.sops.env` as the login. Homepage's widget and AdGuardHome Sync both log in with it.
 - [ ] Add the DNS rewrites:
   - [ ] Local domains (`<service>.${DOMAIN_LOCAL}`) → `HOST_IP`.
-  - [ ] `lancache.steamcontent.com` → `HOST_IP`, for [Lancache](services/lancache/README.md).
   - [ ] Optionally, NTP hostnames hard-coded in devices → `HOST_IP`, for [Chrony](services/chrony/README.md).
 - [ ] Set filters, upstream servers, and clients. Sync copies all of it to the replica within 15 minutes.
 
@@ -159,7 +156,6 @@ Karakeep, Dawarich, Dozzle, wg-easy, and Vaultwarden read their login settings f
 - [ ] [Navidrome](services/navidrome/README.md): create each person's account (it doesn't use Authentik), enable the lyrics plugin under **Settings → Plugins**, and turn on **Write lyrics to sidecar files** (notes 3 and 5).
 - [ ] [qBittorrent](services/arr-stack/README.md): enable "Bypass authentication for clients on localhost", or Gluetun can't set the forwarded port (note 4).
 - [ ] Sonarr, Radarr, Prowlarr, Bazarr, and Seerr: reconnect them to each other, to qBittorrent, and to Jellyfin. Those connections are in their own databases, and each app generates a new API key on a fresh start.
-- [ ] [Lancache](services/lancache/README.md): log Steam Prefill in and pick the games again (see "Setup").
 - [ ] [Hermes Agent](services/hermes-agent/README.md): initialize gbrain, mint its token, and connect Hermes to it (see "Setting up").
 
 ## 5. Homepage widget keys
