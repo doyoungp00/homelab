@@ -42,7 +42,7 @@ Authentik is an identity provider: one account per person, used to log in to eve
 
 4. They log in at `auth.${DOMAIN_PUBLIC}` once and set up MFA.
 
-Accounts are then created on first login in Immich, Karakeep, Dawarich, BookOrbit, Nextcloud, and Vaultwarden. A few things stay per app:
+Accounts are then created on first login in Immich, Karakeep, Dawarich, BookOrbit, Nextcloud, Open WebUI, and Vaultwarden. A few things stay per app:
 
 - **Vaultwarden:** they choose a master password on first login. Authentik never sees it.
 - **wg-easy:** admins only, and not created automatically, since every wg-easy user is an administrator. An admin creates the wg-easy user, who then links Authentik from its account page.

@@ -39,6 +39,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [MeTube](services/metube/README.md)                                                    | Downloads videos from websites with yt-dlp                               |
 | [Navidrome](services/navidrome/README.md)                                              | Music streaming                                                          |
 | [ntfy](services/ntfy/README.md)                                                        | Simple HTTP pub-sub notifications                                        |
+| [Open WebUI](services/open-webui/README.md)                                            | Chat interface for AI models                                             |
 | [Nextcloud AIO](services/nextcloud-aio/README.md)                                      | Cloud storage, contacts, and calendars                                   |
 | [Prowlarr](services/arr-stack/README.md)                                               | Indexer manager for Radarr and Sonarr                                    |
 | [qBittorrent](services/arr-stack/README.md)                                            | BitTorrent client                                                        |
@@ -149,7 +150,7 @@ Authentik's side is in this repo. The app's side is stored in the app's database
 - [ ] [Jellyfin](services/jellyfin/README.md): "Setting up LDAP".
 - [ ] [Nextcloud AIO](services/nextcloud-aio/README.md): "Setting up OIDC".
 
-Karakeep, Dawarich, Dozzle, wg-easy, and Vaultwarden read their login settings from this repo and need nothing here.
+Karakeep, Dawarich, Dozzle, Open WebUI, wg-easy, and Vaultwarden read their login settings from this repo and need nothing here.
 
 ## 4. Other in-app setup
 
@@ -157,6 +158,7 @@ Karakeep, Dawarich, Dozzle, wg-easy, and Vaultwarden read their login settings f
 - [ ] [qBittorrent](services/arr-stack/README.md): enable "Bypass authentication for clients on localhost", or Gluetun can't set the forwarded port (note 4).
 - [ ] Sonarr, Radarr, Prowlarr, Bazarr, and Seerr: reconnect them to each other, to qBittorrent, and to Jellyfin. Those connections are in their own databases, and each app generates a new API key on a fresh start.
 - [ ] [Hermes Agent](services/hermes-agent/README.md): initialize gbrain, mint its token, and connect Hermes to it (see "Setting up").
+- [ ] [Open WebUI](services/open-webui/README.md): add a model provider connection and its API key (see "Setting up").
 
 ## 5. Homepage widget keys
 

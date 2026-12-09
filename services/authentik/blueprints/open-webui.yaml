@@ -1,0 +1,62 @@
+# OIDC login for Open WebUI. Its side is environment variables in
+# open-webui/compose.yaml; the client id and secret are in both services'
+# secret.sops.env and must hold the same values.
+#
+# Open WebUI maps roles from the `groups` claim, which the default profile
+# scope already carries: `admins` become admins, `family` users.
+version: 1
+metadata:
+  name: homelab - open webui
+entries:
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        path: homelab/groups.yaml
+      required: true
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider
+    identifiers:
+      name: Provider for Open WebUI
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      # Must be listed: the field defaults to empty, and a provider created by
+      # a blueprint (unlike the UI form) gets no defaults, so authentik rejects
+      # every login with invalid_request before showing a page.
+      grant_types: [authorization_code, refresh_token]
+      client_id: !Env OPEN_WEBUI_OIDC_CLIENT_ID
+      client_secret: !Env OPEN_WEBUI_OIDC_CLIENT_SECRET
+      redirect_uris:
+        # Built by Open WebUI from WEBUI_URL.
+        - matching_mode: strict
+          url: !Format ["https://open-webui.%s/oauth/oidc/callback", !Env DOMAIN_LOCAL]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+
+  - model: authentik_core.application
+    id: application
+    identifiers:
+      slug: open-webui
+    attrs:
+      name: Open WebUI
+      provider: !KeyOf provider
+      meta_launch_url: !Format ["https://open-webui.%s", !Env DOMAIN_LOCAL]
+
+  # Everyone: admins and family. Bindings are OR'd (policy engine mode "any").
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf application
+      group: !Find [authentik_core.group, [name, admins]]
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf application
+      group: !Find [authentik_core.group, [name, family]]
+    attrs:
+      order: 1
