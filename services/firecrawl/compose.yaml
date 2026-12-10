@@ -1,0 +1,165 @@
+---
+# Based on upstream's docker-compose.yaml
+# (https://github.com/firecrawl/firecrawl/blob/main/docker-compose.yaml),
+# with prebuilt images instead of building from source. The three Firecrawl
+# images all follow :latest together, so they stay at matching versions.
+
+x-firecrawl-env: &firecrawl-env
+  REDIS_URL: redis://firecrawl-redis:6379
+  REDIS_RATE_LIMIT_URL: redis://firecrawl-redis:6379
+  PLAYWRIGHT_MICROSERVICE_URL: http://firecrawl-playwright:3000/scrape
+  # Upstream's names. The queue image schedules its cleanup with pg_cron,
+  # which it pins to the `postgres` database.
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: ${FIRECRAWL_DB_PASSWORD:?FIRECRAWL_DB_PASSWORD not set}
+  POSTGRES_DB: postgres
+  POSTGRES_HOST: firecrawl-db
+  POSTGRES_PORT: 5432
+  # No API keys: the API is open to anything that can reach it, which is
+  # why it has no Traefik route (README, note 2).
+  USE_DB_AUTHENTICATION: "false"
+  # /v2/search goes through the household's SearXNG.
+  SEARXNG_ENDPOINT: http://searxng:8080
+  # Upstream's defaults are sized for heavy crawling; this serves a few
+  # people and an agent.
+  NUM_WORKERS_PER_QUEUE: 4
+  CRAWL_CONCURRENT_REQUESTS: 5
+  MAX_CONCURRENT_JOBS: 3
+  BROWSER_POOL_SIZE: 3
+  # Optional: an OpenAI-compatible endpoint on the local LLM box, for the
+  # features that need a model (JSON extraction, summaries). Plain scraping
+  # and search don't. Set both in secret.sops.env to turn them on.
+  OPENAI_BASE_URL: ${FIRECRAWL_OPENAI_BASE_URL:-}
+  OPENAI_API_KEY: ${FIRECRAWL_OPENAI_API_KEY:-}
+  MODEL_NAME: ${FIRECRAWL_MODEL_NAME:-}
+  LOGGING_LEVEL: INFO
+
+services:
+  firecrawl:
+    container_name: firecrawl
+    command: ["node", "dist/src/harness.js", "--start-docker"]
+    depends_on:
+      firecrawl-db:
+        condition: service_healthy
+      firecrawl-playwright:
+        condition: service_started
+      firecrawl-rabbitmq:
+        condition: service_healthy
+      firecrawl-redis:
+        condition: service_started
+    environment:
+      <<: *firecrawl-env
+      HOST: 0.0.0.0
+      PORT: 3002
+      WORKER_PORT: 3005
+      NUQ_RABBITMQ_URL: amqp://firecrawl-rabbitmq:5672
+      HARNESS_STARTUP_TIMEOUT_MS: 60000
+      ENV: local
+    healthcheck:
+      interval: 60s
+      retries: 3
+      start_interval: 10s
+      start_period: 120s
+      test:
+        - CMD-SHELL
+        - curl -fsS http://localhost:3002/health/readiness || exit 1
+      timeout: 10s
+    # See all image tags here: https://github.com/firecrawl/firecrawl/pkgs/container/firecrawl
+    image: ghcr.io/firecrawl/firecrawl:latest
+    # Upstream's caps. Limits, not reservations.
+    cpus: 4.0
+    mem_limit: 8g
+    memswap_limit: 8g
+    networks:
+      - firecrawl
+      # Only for its clients (Open WebUI, Hermes) and for reaching SearXNG.
+      - proxy
+    # ports:
+    #   - "3002:3002"
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    labels:
+      # Gatus
+      - gatus.enable=true
+      - gatus.name=Firecrawl
+      - gatus.group=Services
+      - "gatus.url=http://firecrawl:3002/health/readiness"
+      - gatus.interval=10m
+      - 'gatus.conditions=["[STATUS] == 200"]'
+
+  # The headless browser that loads pages needing JavaScript.
+  firecrawl-playwright:
+    container_name: firecrawl-playwright
+    cap_drop:
+      - ALL
+    cpus: 2.0
+    environment:
+      PORT: 3000
+      MAX_CONCURRENT_PAGES: 5
+    # See all image tags here: https://github.com/firecrawl/firecrawl/pkgs/container/playwright-service
+    image: ghcr.io/firecrawl/playwright-service:latest
+    mem_limit: 4g
+    memswap_limit: 4g
+    # Deliberately not on `proxy`: it loads whatever URL it's given, and this
+    # keeps it from reaching other services by container name.
+    networks:
+      - firecrawl
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp/.cache:noexec,nosuid,size=1g
+
+  # Job queue. Holds only jobs in flight, so no volume: upstream keeps none.
+  firecrawl-db:
+    container_name: firecrawl-db
+    environment:
+      # Must stay `postgres`: see the note in x-firecrawl-env.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${FIRECRAWL_DB_PASSWORD:?FIRECRAWL_DB_PASSWORD not set}
+      POSTGRES_DB: postgres
+    healthcheck:
+      interval: 60s
+      retries: 10
+      start_interval: 5s
+      start_period: 60s
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      timeout: 5s
+    # See all image tags here: https://github.com/firecrawl/firecrawl/pkgs/container/nuq-postgres
+    image: ghcr.io/firecrawl/nuq-postgres:latest
+    networks:
+      - firecrawl
+    restart: unless-stopped
+
+  firecrawl-rabbitmq:
+    container_name: firecrawl-rabbitmq
+    command: rabbitmq-server
+    healthcheck:
+      interval: 60s
+      retries: 5
+      start_interval: 5s
+      start_period: 60s
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      timeout: 10s
+    image: rabbitmq:3-management
+    networks:
+      - firecrawl
+    restart: unless-stopped
+
+  firecrawl-redis:
+    container_name: firecrawl-redis
+    command: redis-server --bind 0.0.0.0
+    image: redis:alpine
+    networks:
+      - firecrawl
+    restart: unless-stopped
+
+networks:
+  firecrawl: null
+  proxy:
+    external: true

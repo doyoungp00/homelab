@@ -1,0 +1,42 @@
+# SearXNG settings. Only what differs from its defaults
+# (https://github.com/searxng/searxng/blob/master/searx/settings.yml).
+# Synced to ${MNT_APPDATA}/searxng/config by hooks.py on every deploy.
+use_default_settings: true
+
+general:
+  instance_name: SearXNG
+
+server:
+  # Overridden by SEARXNG_SECRET from secret.sops.env. Left as the
+  # placeholder so the real key is never in the repo.
+  secret_key: "ultrasecretkey"
+  # The limiter is bot protection for public instances. Here the only
+  # clients are this household and its AI services, which would trip it,
+  # and it would need a Valkey server.
+  limiter: false
+  public_instance: false
+  image_proxy: true
+
+search:
+  # json is what Open WebUI, Hermes and Firecrawl ask for.
+  formats:
+    - html
+    - json
+
+# Keep `engines:` the last section: hooks.py appends the Brave Search API
+# engine to it when BRAVE_SEARCH_API_KEY is set (README, note 6).
+#
+# Upstream searches only DuckDuckGo and Wikipedia by default for general
+# queries, and DuckDuckGo often answers with a CAPTCHA, which suspends it for
+# an hour. These add more engines, so one blocked engine doesn't empty the
+# results. Merged into upstream's list by name; only these keys change.
+# Google stays off, as upstream ships it: its blocking is the most persistent.
+engines:
+  - name: brave
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: mojeek
+    inactive: false
+  - name: startpage
+    inactive: false

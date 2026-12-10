@@ -1,0 +1,63 @@
+---
+services:
+  searxng:
+    container_name: searxng
+    env_file:
+      - path: .env
+        required: false
+      - path: ../shared/env/base.env
+    environment:
+      # Signs its cookies. Overrides server.secret_key in settings.yml.
+      - SEARXNG_SECRET=${SEARXNG_SECRET:?SEARXNG_SECRET not set}
+      - "SEARXNG_BASE_URL=https://searxng.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}/"
+    healthcheck:
+      interval: 60s
+      retries: 3
+      start_interval: 10s
+      start_period: 30s
+      # The image has no curl or wget it promises to keep; its own Python is
+      # always there.
+      test:
+        - CMD
+        - /usr/local/searxng/.venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz', timeout=5)"
+      timeout: 10s
+    # See all image tags here: https://hub.docker.com/r/searxng/searxng/tags
+    image: docker.io/searxng/searxng:latest
+    networks:
+      - proxy
+    # ports:
+    #   - "8080:8080"
+    restart: unless-stopped
+    volumes:
+      # settings.yml is the repo's copy, synced by hooks.py.
+      - ${MNT_APPDATA:?MNT_APPDATA not set}/searxng/config:/etc/searxng
+      - ${MNT_APPDATA:?MNT_APPDATA not set}/searxng/cache:/var/cache/searxng
+    labels:
+      # Traefik
+      - traefik.enable=true
+      - traefik.http.routers.searxng.rule=Host(`searxng.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}`)
+      - traefik.http.routers.searxng.tls=true
+      - traefik.http.routers.searxng.tls.certresolver=cloudflare
+      # Open WebUI, Hermes and Firecrawl call searxng:8080 directly, not
+      # through this router.
+      - traefik.http.routers.searxng.middlewares=authentik@docker
+      - traefik.http.services.searxng.loadbalancer.server.port=8080
+      # Homepage
+      - homepage.group=Services
+      - homepage.name=SearXNG
+      - homepage.icon=searxng.png
+      - "homepage.href=https://searxng.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
+      - homepage.description=Private web search for people and AI
+      # Gatus
+      - gatus.enable=true
+      - gatus.name=SearXNG
+      - gatus.group=Services
+      - "gatus.url=http://searxng:8080/healthz"
+      - gatus.interval=10m
+      - 'gatus.conditions=["[STATUS] == 200"]'
+
+networks:
+  proxy:
+    external: true

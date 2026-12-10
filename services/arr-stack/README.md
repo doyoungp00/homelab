@@ -61,7 +61,7 @@ The conventional method of searching for media, downloading it, renaming each fi
 
 4. Gluetun sets qBittorrent's listening port to the forwarded VPN port through qBittorrent's API on `127.0.0.1:8080`. This requires "Bypass authentication for clients on localhost" to be enabled in qBittorrent's WebUI settings, otherwise the port is never applied.
 
-5. Flaresolverr is not routed through Gluetun. Indexer requests Prowlarr sends through Flaresolverr go out from the home IP, not the VPN.
+5. Flaresolverr is not routed through Gluetun. Indexer requests Prowlarr sends through Flaresolverr go out from the home IP, not the VPN. [Hermes Agent](../hermes-agent/README.md)'s `flaresolverr-fetch` skill uses it too, for web pages behind Cloudflare, at `http://flaresolverr:8191` on the `proxy` network.
 
 6. `/downloads` and the media folders (`/data/movies`, `/data/tv`) are separate bind mounts, so Radarr and Sonarr can't hardlink. Each import is a full copy, using double the space while a torrent is still seeding. Mounting a single shared parent directory into qBittorrent, Radarr, and Sonarr would allow hardlinks.
 

@@ -23,8 +23,9 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [Dockhand](services/dockhand/README.md)                                                | Docker container and stack management UI                                 |
 | [Dozzle](services/dozzle/README.md)                                                    | Real-time container logs                                                 |
 | [File Browser](services/filebrowser/README.md)                                         | Web-based file manager for the NAS                                       |
+| [Firecrawl](services/firecrawl/README.md)                                              | Turns web pages into clean markdown for AI, self-hosted                  |
 | [Firefox](services/firefox/README.md)                                                  | Web browser tunneled through its own VPN connection                      |
-| [Flaresolverr](services/arr-stack/README.md)                                           | Solves Cloudflare challenges for Prowlarr's indexers                     |
+| [Flaresolverr](services/arr-stack/README.md)                                           | Solves Cloudflare challenges for Prowlarr's indexers and Hermes          |
 | [Frigate](services/frigate/README.md)                                                  | NVR with object detection for IP cameras                                 |
 | [Gatus](services/gatus/README.md)                                                      | Health and uptime dashboard                                              |
 | [Gatus Generator](services/gatus/README.md)                                            | Generates Gatus's config from `gatus.*` container labels                 |
@@ -45,6 +46,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [qBittorrent](services/arr-stack/README.md)                                            | BitTorrent client                                                        |
 | [Radarr](services/arr-stack/README.md)                                                 | Monitors, downloads, and organizes movies                                |
 | [Scrutiny](services/scrutiny/README.md)                                                | Hard drive S.M.A.R.T. monitoring                                         |
+| [SearXNG](services/searxng/README.md)                                                  | Private metasearch engine, also the search backend for AI                |
 | [Seerr](services/arr-stack/README.md)                                                  | Movie and TV show requests for Radarr and Sonarr                         |
 | [slskd](services/slskd/README.md)                                                      | Soulseek client                                                          |
 | [Sonarr](services/arr-stack/README.md)                                                 | Monitors, downloads, and organizes TV shows                              |
@@ -157,8 +159,8 @@ Karakeep, Dawarich, Dozzle, Open WebUI, wg-easy, and Vaultwarden read their logi
 - [ ] [Navidrome](services/navidrome/README.md): create each person's account (it doesn't use Authentik), enable the lyrics plugin under **Settings → Plugins**, and turn on **Write lyrics to sidecar files** (notes 3 and 5).
 - [ ] [qBittorrent](services/arr-stack/README.md): enable "Bypass authentication for clients on localhost", or Gluetun can't set the forwarded port (note 4).
 - [ ] Sonarr, Radarr, Prowlarr, Bazarr, and Seerr: reconnect them to each other, to qBittorrent, and to Jellyfin. Those connections are in their own databases, and each app generates a new API key on a fresh start.
-- [ ] [Hermes Agent](services/hermes-agent/README.md): initialize gbrain, mint its token, and connect Hermes to it (see "Setting up").
-- [ ] [Open WebUI](services/open-webui/README.md): add a model provider connection and its API key (see "Setting up").
+- [ ] [Hermes Agent](services/hermes-agent/README.md): pin its web backends, initialize gbrain, mint its token, and connect Hermes to it (see "Setting up").
+- [ ] [Open WebUI](services/open-webui/README.md): add a model provider connection and its API key, and check the web search settings, re-entering the search engine's API key if it uses a paid one (see "Setting up").
 
 ## 5. Homepage widget keys
 

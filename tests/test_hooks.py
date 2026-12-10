@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -477,6 +478,7 @@ class TestHermesAgentHook:
         (service_dir / "hooks.py").write_text((real / "hooks.py").read_text())
         for name in ("AGENTS.md", "index.md", "log.md"):
             (service_dir / "vault" / name).write_text((real / "vault" / name).read_text())
+        shutil.copytree(real / "skills", service_dir / "skills")
         return service_dir
 
     @pytest.fixture
@@ -510,6 +512,72 @@ class TestHermesAgentHook:
         fire(service_dir)
 
         assert index.read_text() == "edited by the agent\n"
+
+    def test_syncs_repo_skills_into_hermes_data(
+        self, service_dir: Path, appdata: Path, chowned: list[str]
+    ) -> None:
+        skill = appdata / "hermes-agent/hermes/skills/web/flaresolverr-fetch"
+        script = skill / "scripts/fetch.py"
+        script.parent.mkdir(parents=True)
+        script.write_text("stale copy\n")
+
+        # Skills are read live, so syncing one doesn't ask for a recreate.
+        assert fire(service_dir) is False
+
+        assert (skill / "SKILL.md").read_text().startswith("---\nname: flaresolverr-fetch\n")
+        assert script.read_text() == (service_dir / "skills/web/flaresolverr-fetch/scripts/fetch.py").read_text()
+        assert {"skills", "web", "flaresolverr-fetch", "scripts", "SKILL.md", "fetch.py"} <= set(chowned)
+        assert "hermes" not in chowned
+
+
+class TestSearxngHook:
+    """The real hook. Without the repo's settings.yml, the image writes its own
+    template, which has no json format, and every API client gets 403. The
+    Brave Search API key can only reach SearXNG inside that file."""
+
+    @pytest.fixture
+    def service_dir(self, tmp_path: Path) -> Path:
+        service_dir = tmp_path / "searxng"
+        real = Path(__file__).resolve().parent.parent / "services/searxng"
+        service_dir.mkdir()
+        for name in ("hooks.py", "settings.yml"):
+            (service_dir / name).write_text((real / name).read_text())
+        return service_dir
+
+    @pytest.fixture
+    def chowned(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+        chowned: list[str] = []
+        monkeypatch.setattr(
+            "os.chown",
+            lambda path, uid, gid: chowned.append(Path(path).name) if (uid, gid) == (977, 977) else None,
+        )
+        return chowned
+
+    def test_places_settings_and_recreates_only_on_change(
+        self, service_dir: Path, appdata: Path, chowned: list[str]
+    ) -> None:
+        assert fire(service_dir) is True
+
+        settings = appdata / "searxng/config/settings.yml"
+        assert "- json" in settings.read_text()
+        assert "braveapi" not in settings.read_text()  # no key, no engine
+        assert (appdata / "searxng/cache").is_dir()
+        assert settings.stat().st_mode & 0o777 == 0o600
+        assert {"config", "cache", "settings.yml"} <= set(chowned)
+        assert fire(service_dir) is False
+
+    def test_appends_the_brave_engine_with_the_key(
+        self, service_dir: Path, appdata: Path, chowned: list[str]
+    ) -> None:
+        (service_dir / ".env").write_text("DOMAIN_LOCAL=example.lan\nBRAVE_SEARCH_API_KEY=abc\"123\n")
+
+        assert fire(service_dir) is True
+
+        text = (appdata / "searxng/config/settings.yml").read_text()
+        assert text.endswith('  - name: braveapi\n    api_key: "abc\\"123"\n    inactive: false\n')
+        # Appended entries land in `engines:` only while it's the last section.
+        last_top_level = [line for line in text.splitlines() if line[:1].isalpha()][-1]
+        assert last_top_level == "engines:"
 
 
 class TestCrowdsecHook:

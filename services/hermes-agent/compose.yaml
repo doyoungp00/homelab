@@ -26,6 +26,13 @@ services:
       # "Connecting gbrain"). Referenced as ${GBRAIN_MCP_TOKEN} in the MCP
       # entry's header, so it never sits in Hermes' config.yaml.
       - GBRAIN_MCP_TOKEN=${GBRAIN_MCP_TOKEN:-}
+      # Web tools, all self-hosted: web_search through SearXNG, web_extract
+      # through Firecrawl (no key needed), and the flaresolverr-fetch skill
+      # for pages behind Cloudflare. Which backend each tool uses is pinned
+      # in config.yaml (README, "Setting up").
+      - SEARXNG_URL=http://searxng:8080
+      - FIRECRAWL_API_URL=http://firecrawl:3002
+      - FLARESOLVERR_URL=http://flaresolverr:8191
     # Model provider keys, chat platforms, memory and sessions are Hermes'
     # own, under /opt/data (`hermes setup`).
     image: nousresearch/hermes-agent:latest

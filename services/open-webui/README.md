@@ -20,9 +20,15 @@ One place for everyone in the household to use AI models, with their own chat hi
 
 6. `WEBUI_SECRET_KEY` signs sessions. Changing it logs everyone out.
 
+7. Web search: a fresh install starts with [SearXNG](../searxng/README.md) finding pages and [Firecrawl](../firecrawl/README.md) reading them, at `http://searxng:8080/search` and `http://firecrawl:3002` on the `proxy` network, with no API keys. Searches run one at a time (`WEB_SEARCH_CONCURRENT_REQUESTS=1`): a burst of them is what gets engines to answer SearXNG with CAPTCHAs. The search engine can be switched to a paid one, like Kagi or Brave, in **Admin Settings → Web Search**; its API key is then stored in Open WebUI's database, not this repo. These are first-start settings (note 4): on an install that already existed, the compose values do nothing, and everything is set in **Admin Settings → Web Search** (step 3 of "Setting up").
+
 # Setting up
 
 After the first deploy, once per fresh install:
 
 1. Log in as an admin through Authentik.
 2. In **Admin Settings → Connections**, add an OpenAI-compatible connection with its API key (OpenAI, OpenRouter, or another provider), and pick which models are visible to users under **Admin Settings → Models**.
+3. In **Admin Settings → Web Search**, check what the first start set, or set it by hand on an install that predates these settings (note 7):
+   - **Web Loader Engine**: `firecrawl`, with base URL `http://firecrawl:3002` and the API key left blank.
+   - **Concurrent Requests**: `1`.
+   - **Search engine**: `searxng` with query URL `http://searxng:8080/search`, or a paid engine such as Kagi or Brave with its API key.

@@ -30,6 +30,10 @@ An agent that stays online can take requests from a phone, run scheduled jobs, a
 
 10. To upgrade gbrain, bump `GBRAIN_VERSION` in `Dockerfile` to the stable channel's current release ([VERSION on its stable branch](https://github.com/garrytan/gbrain/blob/stable/VERSION)). Hermes follows `:latest`.
 
+11. Its web tools are all self-hosted: `web_search` goes to [SearXNG](../searxng/README.md) and `web_extract` to [Firecrawl](../firecrawl/README.md), both by URL in `compose.yaml` with no API key. Which backend each tool uses is pinned in `config.yaml` (step 3 of "Setting up"). Left unpinned, Hermes picks Firecrawl for both, and Firecrawl's search then goes through SearXNG anyway, a step slower.
+
+12. `skills/` holds the repo's own skills. `hooks.py` copies them into Hermes' skills directory (`/opt/data/skills`) on every deploy, and Hermes picks them up without a restart. Edit them here, not in appdata: a deploy overwrites them. So far there's one, `flaresolverr-fetch`: when `web_extract` gets only Cloudflare's challenge page, it fetches the page through [FlareSolverr](../arr-stack/README.md) (`FLARESOLVERR_URL`) and turns the HTML into text. Those requests go out from the home's IP, not the VPN.
+
 # Setting up
 
 After the first deploy, once per fresh install:
@@ -47,13 +51,20 @@ After the first deploy, once per fresh install:
    docker restart hermes
    ```
 
-3. **Initialize gbrain** once, keyword search only (no embedding provider, so no notes are sent anywhere). `sync` fails until this is done:
+3. **Pin the web backends**, so `web_search` uses SearXNG and `web_extract` uses Firecrawl:
+
+   ```sh
+   docker exec hermes hermes config set web.search_backend searxng
+   docker exec hermes hermes config set web.extract_backend firecrawl
+   ```
+
+4. **Initialize gbrain** once, keyword search only (no embedding provider, so no notes are sent anywhere). `sync` fails until this is done:
 
    ```sh
    docker exec gbrain sh -c 'gbrain init --url "$GBRAIN_DATABASE_URL" --no-embedding --non-interactive'
    ```
 
-4. **Mint gbrain's token for Hermes.** It's shown once:
+5. **Mint gbrain's token for Hermes.** It's shown once:
 
    ```sh
    docker exec gbrain gbrain auth create hermes --scopes read,write
@@ -61,14 +72,14 @@ After the first deploy, once per fresh install:
 
    Add it as `GBRAIN_MCP_TOKEN` to `secret.sops.env` (decrypt, edit `.env`, encrypt; see the root README) and push. The redeploy hands it to Hermes.
 
-5. **Connect Hermes to gbrain.** The header refers to the variable, so the token never sits in `config.yaml`:
+6. **Connect Hermes to gbrain.** The header refers to the variable, so the token never sits in `config.yaml`:
 
    ```sh
    docker exec hermes hermes config set mcp_servers.gbrain '{"url": "http://gbrain:3131/mcp", "headers": {"Authorization": "Bearer ${GBRAIN_MCP_TOKEN}"}, "connect_timeout": 60}'
    docker exec hermes hermes mcp test gbrain
    ```
 
-6. **Register the vault with gbrain.** The link setting lets Obsidian-style `[[page]]` links resolve across folders:
+7. **Register the vault with gbrain.** The link setting lets Obsidian-style `[[page]]` links resolve across folders:
 
    ```sh
    docker exec gbrain gbrain sources add wiki --path /vault --federated
@@ -78,6 +89,6 @@ After the first deploy, once per fresh install:
 
    On a fresh vault this imports 0 pages, which is expected: gbrain skips `AGENTS.md`, `index.md` and `log.md` as metafiles, and `raw/` and `wiki/` start empty. From then on `gbrain-sync` keeps it current.
 
-7. **Tell the agent about both.** Agents seldom use a memory or a wiki nobody told them about, and gbrain's own `gbrain setup hermes` can't write this from a separate container. Add to `SOUL.md` in Hermes' data directory, e.g.: *"You maintain my wiki at /vault. Before working on it, read /vault/AGENTS.md and follow it. Before answering anything, search GBrain (mcp__gbrain__recall, found with tool_search) for what you already know; save anything worth keeping with mcp__gbrain__remember."*
+8. **Tell the agent about both.** Agents seldom use a memory or a wiki nobody told them about, and gbrain's own `gbrain setup hermes` can't write this from a separate container. Add to `SOUL.md` in Hermes' data directory, e.g.: *"You maintain my wiki at /vault. Before working on it, read /vault/AGENTS.md and follow it. Before answering anything, search GBrain (mcp__gbrain__recall, found with tool_search) for what you already know; save anything worth keeping with mcp__gbrain__remember."*
 
-8. **Set up Syncthing and Obsidian** on your devices: see the [Syncthing README](../syncthing/README.md#setting-up-the-vault).
+9. **Set up Syncthing and Obsidian** on your devices: see the [Syncthing README](../syncthing/README.md#setting-up-the-vault).

@@ -33,6 +33,17 @@ services:
       # Authentik is the only way in: no password form and no local sign-up.
       - ENABLE_LOGIN_FORM=false
       - ENABLE_SIGNUP=false
+      # Web search: SearXNG finds pages, Firecrawl reads them. Like the
+      # settings above, read only on the first start (README, note 4).
+      - ENABLE_WEB_SEARCH=true
+      - WEB_SEARCH_ENGINE=searxng
+      - SEARXNG_QUERY_URL=http://searxng:8080/search
+      # One search at a time. Open WebUI turns a question into several
+      # searches, and a burst of them is what gets engines to answer with
+      # CAPTCHAs.
+      - WEB_SEARCH_CONCURRENT_REQUESTS=1
+      - WEB_LOADER_ENGINE=firecrawl
+      - FIRECRAWL_API_BASE_URL=http://firecrawl:3002
     healthcheck:
       interval: 60s
       start_interval: 10s

@@ -9,6 +9,10 @@ its image's init chowns it.
 The vault starts as the skeleton in vault/ (schema, index, log, folders).
 Seeded once, never overwritten: from then on Hermes and the person editing in
 Obsidian own every file in it.
+
+Skills under skills/ are the repo's: synced into Hermes' own skills directory
+on every deploy, so an edit here reaches the agent. Hermes picks up new and
+changed skills by itself, without a restart.
 """
 
 from __future__ import annotations
@@ -28,6 +32,14 @@ VAULT_DIRS = (
     "wiki/answers",
 )
 
+# Repo-owned skills, as paths relative to skills/. Hermes reads them from
+# /opt/data/skills, i.e. hermes/skills under the stack's appdata.
+SKILLS = "skills"
+SKILL_FILES = (
+    "web/flaresolverr-fetch/SKILL.md",
+    "web/flaresolverr-fetch/scripts/fetch.py",
+)
+
 
 def pre_deploy(ctx):
     owned = [ctx.appdata / "gbrain", ctx.appdata / VAULT]
@@ -42,7 +54,17 @@ def pre_deploy(ctx):
         path.mkdir(parents=True, exist_ok=True)
         owned.append(path)
 
-    # Only the skeleton: what's added later was created by 568 already.
+    skills_root = ctx.appdata / "hermes" / SKILLS
+    for name in SKILL_FILES:
+        ctx.sync(f"{SKILLS}/{name}", f"hermes/{SKILLS}/{name}")
+        # The file and every directory between it and skills/ itself.
+        path = skills_root / name
+        while path != skills_root.parent:
+            owned.append(path)
+            path = path.parent
+
+    # Only the skeleton and the skills: what's added later was created by 568
+    # already.
     for path in owned:
         st = path.stat()
         if (st.st_uid, st.st_gid) != (APPS_UID, APPS_UID):
