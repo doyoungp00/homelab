@@ -22,11 +22,13 @@ Books on the NAS can be browsed, read, and downloaded from any device through th
 
 6. BookOrbit matches OIDC logins to existing accounts by username, and only with "local linking" on. It's left off, so existing accounts are linked from their own account settings while logged in. An unlinked existing user who signs in with OIDC gets an error, not a duplicate account, because their username is already taken.
 
-7. Outside the LAN, only the KOReader plugin's API is reachable, at `bookorbit.${DOMAIN_PUBLIC}`: `/api/v1/koreader/users/auth`, `/api/v1/koreader/syncs/*` and `/api/v1/koreader/plugin/*`, rate limited per IP. Those routes take KOReader sync credentials (Settings → KOReader), not the web login, and can't go behind Authentik because KOReader can't follow a browser login. The web UI stays LAN-only. In the plugin, set the server address to `https://bookorbit.${DOMAIN_PUBLIC}`, which works both at home and away. See "Risks of the public KOReader route" below.
+7. `AI_ENCRYPTION_KEY` encrypts the AI provider keys and header values BookOrbit stores in its database. If it changes or is lost, those saved values can't be decrypted and have to be entered again.
+
+8. Outside the LAN, only the KOReader plugin's API is reachable, at `bookorbit.${DOMAIN_PUBLIC}`: `/api/v1/koreader/users/auth`, `/api/v1/koreader/syncs/*` and `/api/v1/koreader/plugin/*`, rate limited per IP. Those routes take KOReader sync credentials (Settings → KOReader), not the web login, and can't go behind Authentik because KOReader can't follow a browser login. The web UI stays LAN-only. In the plugin, set the server address to `https://bookorbit.${DOMAIN_PUBLIC}`, which works both at home and away. See "Risks of the public KOReader route" below.
 
 # Risks of the public KOReader route
 
-What's left open by exposing the plugin's API (note 7), as assessed against BookOrbit's source in November 2026. Recheck when the plugin adds endpoints: a call outside the matched paths 404s from outside the LAN.
+What's left open by exposing the plugin's API (note 8), as assessed against BookOrbit's source in November 2026. Recheck when the plugin adds endpoints: a call outside the matched paths 404s from outside the LAN.
 
 1. **The plugin probably doesn't verify TLS certificates.** Its proxy code sets `verify = "none"`, and KOReader's HTTPS stack generally doesn't verify either. On untrusted Wi-Fi, a man in the middle could read the traffic and capture the sync key. The key is an unsalted MD5 of the password, which the server accepts as the credential itself.
 
