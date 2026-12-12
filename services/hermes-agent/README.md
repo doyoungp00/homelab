@@ -10,7 +10,7 @@ An agent that stays online can take requests from a phone, run scheduled jobs, a
 
 # Notes
 
-1. Four containers: `hermes` (the agent and its dashboard), `gbrain` (an HTTP MCP server, built from `Dockerfile` at a pinned release), `gbrain-sync` (re-indexes the vault into gbrain every 15 minutes), and `gbrain-db` (Postgres with pgvector). gbrain and its database are only on the stack's own `hermes-agent` network; Hermes is gbrain's only client.
+1. Four containers: `hermes` (the agent, whose gateway also serves the web UI), `gbrain` (an HTTP MCP server, built from `Dockerfile` at a pinned release), `gbrain-sync` (re-indexes the vault into gbrain every 15 minutes), and `gbrain-db` (Postgres with pgvector). gbrain and its database are only on the stack's own `hermes-agent` network; Hermes is gbrain's only client.
 
 2. The dashboard is at `hermes.${DOMAIN_LOCAL}`, behind the Authentik login wall and then Hermes' own login (`HERMES_DASHBOARD_BASIC_AUTH_*` in `secret.sops.env`). Hermes refuses to serve the dashboard on a network address without a login of its own, and the dashboard holds API keys and can drive the agent.
 
@@ -44,12 +44,18 @@ After the first deploy, once per fresh install:
    docker exec -it hermes hermes setup
    ```
 
-2. **Trust Traefik**, so the dashboard honors `X-Forwarded-Proto: https`:
+2. **Serve the web UI from the gateway** on port 9119, where Traefik expects it, and trust Traefik so it honors `X-Forwarded-Proto: https`:
 
    ```sh
+   docker exec hermes hermes config set webapp.enabled true
+   docker exec hermes hermes config set webapp.host 0.0.0.0
+   docker exec hermes hermes config set webapp.port 9119
+   docker exec hermes hermes config set webapp.public_url https://hermes.home.doyoungp.com
    docker exec hermes hermes config set dashboard.trusted_proxies '["172.16.25.0/24"]'
    docker restart hermes
    ```
+
+   Hermes used to serve this from a separate `dashboard` process that `HERMES_DASHBOARD=1` started; newer images serve it from the gateway (`hermes gateway migrate --backends`). The login still comes from the `HERMES_DASHBOARD_BASIC_AUTH_*` variables.
 
 3. **Pin the web backends**, so `web_search` uses SearXNG and `web_extract` uses Firecrawl:
 

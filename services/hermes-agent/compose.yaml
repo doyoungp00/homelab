@@ -11,14 +11,16 @@ services:
       # /opt/data belong to the stack's usual 568.
       - HERMES_UID=568
       - HERMES_GID=568
-      - HERMES_DASHBOARD=1
+      # The web UI is served by the gateway itself (webapp.* in config.yaml,
+      # README "Setting up"), not by the image's old s6 `dashboard` slot,
+      # which HERMES_DASHBOARD=1 used to start.
       # The image confines write_file/patch to /opt/data; the wiki lives at
       # /vault. Listing both keeps the sandbox, just one directory wider.
       - HERMES_WRITE_SAFE_ROOT=/opt/data:/vault
       - "HERMES_DASHBOARD_PUBLIC_URL=https://hermes.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
-      # The dashboard refuses to start on a non-loopback bind without a login
-      # of its own. It stores API keys and drives the agent, so it gets this
-      # one in addition to the Authentik wall.
+      # The web UI refuses a non-loopback bind without a login of its own.
+      # It stores API keys and drives the agent, so it gets this one in
+      # addition to the Authentik wall.
       - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${HERMES_DASHBOARD_BASIC_AUTH_USERNAME:?HERMES_DASHBOARD_BASIC_AUTH_USERNAME not set}
       - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD:?HERMES_DASHBOARD_BASIC_AUTH_PASSWORD not set}
       - HERMES_DASHBOARD_BASIC_AUTH_SECRET=${HERMES_DASHBOARD_BASIC_AUTH_SECRET:?HERMES_DASHBOARD_BASIC_AUTH_SECRET not set}
