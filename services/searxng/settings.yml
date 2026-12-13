@@ -23,8 +23,8 @@ search:
     - html
     - json
 
-# Keep `engines:` the last section: hooks.py appends the Brave Search API
-# engine to it when BRAVE_SEARCH_API_KEY is set (README, note 6).
+# Keep `engines:` the last section: hooks.py appends the Brave and Kagi
+# Search API engines to it when their keys are set (README, note 6).
 #
 # Upstream searches only DuckDuckGo and Wikipedia by default for general
 # queries, and DuckDuckGo often answers with a CAPTCHA, which suspends it for

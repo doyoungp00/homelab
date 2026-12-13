@@ -1,17 +1,18 @@
-"""Write SearXNG's settings.yml: the repo's copy, plus the Brave Search API key.
+"""Write SearXNG's settings.yml: the repo's copy, plus the paid search API keys.
 
 The repo owns this file. Without it, the image's entrypoint writes its own
 template on first start, which has no `json` format, so every API client
 (Open WebUI, Hermes, Firecrawl) gets 403.
 
-SearXNG can't read an engine's API key from the environment, so the key has
-to be in the file itself. It comes from BRAVE_SEARCH_API_KEY in this
-service's decrypted .env (deploy-agent decrypts every service before running
-any hook), and the `braveapi` engine is appended to the end of the repo's
-`engines:` list, which is why that list must stay the file's last section.
-Without the key, the engine is simply left out.
+SearXNG can't read an engine's API key from the environment, so each key has
+to be in the file itself. The keys come from this service's decrypted .env
+(deploy-agent decrypts every service before running any hook):
+BRAVE_SEARCH_API_KEY adds the `braveapi` engine and KAGI_API_KEY the `kagi`
+one. Each is appended to the end of the repo's `engines:` list, which is why
+that list must stay the file's last section. An engine whose key isn't set is
+simply left out.
 
-The written file holds that key, so it's readable only by SearXNG's user.
+The written file holds those keys, so it's readable only by SearXNG's user.
 """
 
 from __future__ import annotations
@@ -22,14 +23,28 @@ import os
 # The image's searxng user: its Dockerfile copies everything in as 977:977.
 SEARXNG_UID = 977
 
-BRAVE_KEY_ENV = "BRAVE_SEARCH_API_KEY"
-
-BRAVEAPI_ENGINE = """
+# Engines that need a paid API key, by the .env variable holding it. In the
+# order they're appended. `kagi` isn't in upstream's engine list at all, so
+# its entry is complete (https://docs.searxng.org/dev/engines/online/kagi.html);
+# it calls Kagi's Search API (kagi.com/api/v1/search) with the key.
+PAID_ENGINES = {
+    "BRAVE_SEARCH_API_KEY": """
   # Added by hooks.py from BRAVE_SEARCH_API_KEY.
   - name: braveapi
     api_key: {key}
     inactive: false
-"""
+""",
+    "KAGI_API_KEY": """
+  # Added by hooks.py from KAGI_API_KEY.
+  - name: kagi
+    engine: kagi
+    categories: [general, web]
+    shortcut: kg
+    kagi_categ: search
+    api_key: {key}
+    inactive: false
+""",
+}
 
 
 def read_env(path) -> dict[str, str]:
@@ -44,11 +59,13 @@ def read_env(path) -> dict[str, str]:
 
 
 def render(ctx) -> str:
-    settings = (ctx.service_dir / "settings.yml").read_text()
-    key = read_env(ctx.service_dir / ".env").get(BRAVE_KEY_ENV, "").strip()
-    if key:
-        # A JSON string is a valid YAML double-quoted scalar, whatever the key holds.
-        settings = settings.rstrip("\n") + "\n" + BRAVEAPI_ENGINE.format(key=json.dumps(key))
+    settings = (ctx.service_dir / "settings.yml").read_text().rstrip("\n") + "\n"
+    env = read_env(ctx.service_dir / ".env")
+    for var, engine in PAID_ENGINES.items():
+        key = env.get(var, "").strip()
+        if key:
+            # A JSON string is a valid YAML double-quoted scalar, whatever the key holds.
+            settings += engine.format(key=json.dumps(key))
     return settings
 
 

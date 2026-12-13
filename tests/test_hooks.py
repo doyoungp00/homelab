@@ -533,7 +533,7 @@ class TestHermesAgentHook:
 class TestSearxngHook:
     """The real hook. Without the repo's settings.yml, the image writes its own
     template, which has no json format, and every API client gets 403. The
-    Brave Search API key can only reach SearXNG inside that file."""
+    paid search API keys can only reach SearXNG inside that file."""
 
     @pytest.fixture
     def service_dir(self, tmp_path: Path) -> Path:
@@ -561,6 +561,7 @@ class TestSearxngHook:
         settings = appdata / "searxng/config/settings.yml"
         assert "- json" in settings.read_text()
         assert "braveapi" not in settings.read_text()  # no key, no engine
+        assert "kagi" not in settings.read_text()
         assert (appdata / "searxng/cache").is_dir()
         assert settings.stat().st_mode & 0o777 == 0o600
         assert {"config", "cache", "settings.yml"} <= set(chowned)
@@ -578,6 +579,31 @@ class TestSearxngHook:
         # Appended entries land in `engines:` only while it's the last section.
         last_top_level = [line for line in text.splitlines() if line[:1].isalpha()][-1]
         assert last_top_level == "engines:"
+
+    def test_appends_the_kagi_engine_after_brave(
+        self, service_dir: Path, appdata: Path, chowned: list[str]
+    ) -> None:
+        (service_dir / ".env").write_text("BRAVE_SEARCH_API_KEY=abc\nKAGI_API_KEY=k\"9\n")
+
+        assert fire(service_dir) is True
+
+        text = (appdata / "searxng/config/settings.yml").read_text()
+        assert text.index("name: braveapi") < text.index("name: kagi")
+        assert text.endswith(
+            "  - name: kagi\n    engine: kagi\n    categories: [general, web]\n"
+            '    shortcut: kg\n    kagi_categ: search\n    api_key: "k\\"9"\n    inactive: false\n'
+        )
+
+    def test_kagi_alone_needs_no_brave_key(
+        self, service_dir: Path, appdata: Path, chowned: list[str]
+    ) -> None:
+        (service_dir / ".env").write_text("KAGI_API_KEY=k\n")
+
+        fire(service_dir)
+
+        text = (appdata / "searxng/config/settings.yml").read_text()
+        assert "name: kagi" in text
+        assert "braveapi" not in text
 
 
 class TestCrowdsecHook:

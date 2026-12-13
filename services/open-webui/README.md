@@ -20,7 +20,7 @@ One place for everyone in the household to use AI models, with their own chat hi
 
 6. `WEBUI_SECRET_KEY` signs sessions. Changing it logs everyone out.
 
-7. Web search: a fresh install starts with [SearXNG](../searxng/README.md) finding pages and [Firecrawl](../firecrawl/README.md) reading them, at `http://searxng:8080/search` and `http://firecrawl:3002` on the `proxy` network, with no API keys. Searches run one at a time (`WEB_SEARCH_CONCURRENT_REQUESTS=1`): a burst of them is what gets engines to answer SearXNG with CAPTCHAs. The search engine can be switched to a paid one, like Kagi or Brave, in **Admin Settings → Web Search**; its API key is then stored in Open WebUI's database, not this repo. These are first-start settings (note 4): on an install that already existed, the compose values do nothing, and everything is set in **Admin Settings → Web Search** (step 3 of "Setting up").
+7. Web search: a fresh install starts with [SearXNG](../searxng/README.md) finding pages and [Firecrawl](../firecrawl/README.md) reading them, at `http://searxng:8080/search` and `http://firecrawl:3002` on the `proxy` network, with no API keys. Searches run one at a time (`WEB_SEARCH_CONCURRENT_REQUESTS=1`): a burst of them is what gets engines to answer SearXNG with CAPTCHAs. Keep the search engine on SearXNG and give SearXNG the paid API keys instead (SearXNG README, note 6): it then searches Kagi, Brave and the free engines together and merges the results. Picking Kagi or Brave here would search only that one, and a Kagi or Brave *tool* attached to a model only runs when the model chooses it over the built-in web search. These are first-start settings (note 4): on an install that already existed, the compose values do nothing, and everything is set in **Admin Settings → Web Search** (step 3 of "Setting up").
 
 # Setting up
 
@@ -31,4 +31,4 @@ After the first deploy, once per fresh install:
 3. In **Admin Settings → Web Search**, check what the first start set, or set it by hand on an install that predates these settings (note 7):
    - **Web Loader Engine**: `firecrawl`, with base URL `http://firecrawl:3002` and the API key left blank.
    - **Concurrent Requests**: `1`.
-   - **Search engine**: `searxng` with query URL `http://searxng:8080/search`, or a paid engine such as Kagi or Brave with its API key.
+   - **Search engine**: `searxng` with query URL `http://searxng:8080/search`. Paid engines like Kagi and Brave are added in SearXNG, not here (note 7).
