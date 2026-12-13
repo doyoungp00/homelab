@@ -20,10 +20,13 @@ services:
       - "HERMES_DASHBOARD_PUBLIC_URL=https://hermes.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
       # The web UI refuses a non-loopback bind without a login of its own.
       # It stores API keys and drives the agent, so it gets this one in
-      # addition to the Authentik wall.
-      - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${HERMES_DASHBOARD_BASIC_AUTH_USERNAME:?HERMES_DASHBOARD_BASIC_AUTH_USERNAME not set}
-      - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD:?HERMES_DASHBOARD_BASIC_AUTH_PASSWORD not set}
-      - HERMES_DASHBOARD_BASIC_AUTH_SECRET=${HERMES_DASHBOARD_BASIC_AUTH_SECRET:?HERMES_DASHBOARD_BASIC_AUTH_SECRET not set}
+      # addition to the Authentik wall: OIDC through Authentik
+      # (authentik/blueprints/hermes.yaml, admins only). The callback is
+      # built from HERMES_DASHBOARD_PUBLIC_URL above. The id and secret must
+      # match the copies in authentik's secret.sops.env.
+      - "HERMES_DASHBOARD_OIDC_ISSUER=https://auth.${DOMAIN_PUBLIC:?DOMAIN_PUBLIC not set}/application/o/hermes/"
+      - HERMES_DASHBOARD_OIDC_CLIENT_ID=${HERMES_OIDC_CLIENT_ID:?HERMES_OIDC_CLIENT_ID not set}
+      - HERMES_DASHBOARD_OIDC_CLIENT_SECRET=${HERMES_OIDC_CLIENT_SECRET:?HERMES_OIDC_CLIENT_SECRET not set}
       # gbrain's bearer token, minted after gbrain's first start (README,
       # "Connecting gbrain"). Referenced as ${GBRAIN_MCP_TOKEN} in the MCP
       # entry's header, so it never sits in Hermes' config.yaml.

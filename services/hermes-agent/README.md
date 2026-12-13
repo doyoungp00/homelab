@@ -12,9 +12,11 @@ An agent that stays online can take requests from a phone, run scheduled jobs, a
 
 1. Four containers: `hermes` (the agent, whose gateway also serves the web UI), `gbrain` (an HTTP MCP server, built from `Dockerfile` at a pinned release), `gbrain-sync` (re-indexes the vault into gbrain every 15 minutes), and `gbrain-db` (Postgres with pgvector). gbrain and its database are only on the stack's own `hermes-agent` network; Hermes is gbrain's only client.
 
-2. The dashboard is at `hermes.${DOMAIN_LOCAL}`, behind the Authentik login wall and then Hermes' own login (`HERMES_DASHBOARD_BASIC_AUTH_*` in `secret.sops.env`). Hermes refuses to serve the dashboard on a network address without a login of its own, and the dashboard holds API keys and can drive the agent.
+2. The dashboard is at `hermes.${DOMAIN_LOCAL}`, behind the Authentik login wall and then Hermes' own login, which is OIDC through Authentik (`HERMES_DASHBOARD_OIDC_*` in `compose.yaml`, the app in `authentik/blueprints/hermes.yaml`). Hermes refuses to serve the dashboard on a network address without a login of its own, and the dashboard holds API keys and can drive the agent. OIDC is its only sign-in method, so it sends you straight to Authentik, which lets you through without asking again once you're past the login wall.
 
-3. Hermes keeps everything (model provider keys, chat platform tokens, `config.yaml`, memory, sessions, skills) in `${MNT_APPDATA}/hermes-agent/hermes`, which it manages itself. Only the dashboard login and the gbrain token are in this repo.
+   Hermes has one owner: everyone who signs in acts as you, with the same chats, memory, agent and terminal, and Hermes checks no groups itself. The Authentik app admits only `admins`; keep it that way. The client ID and secret (`HERMES_OIDC_CLIENT_ID`, `HERMES_OIDC_CLIENT_SECRET`) are in both this service's and authentik's `secret.sops.env` and must match. If Authentik is down, the dashboard can't be opened; chat platforms keep working.
+
+3. Hermes keeps everything (model provider keys, chat platform tokens, `config.yaml`, memory, sessions, skills) in `${MNT_APPDATA}/hermes-agent/hermes`, which it manages itself. Only the dashboard's OIDC client and the gbrain token are in this repo.
 
 4. The agent can run shell commands, inside its container. That container is on `proxy` (for Traefik), so the agent can reach every service on that network directly, including ones whose API has no login of its own (Bazarr, Frigate's port 5000). Keep chat access restricted to yourself (`TELEGRAM_ALLOWED_USERS` or the platform's equivalent).
 
@@ -55,7 +57,7 @@ After the first deploy, once per fresh install:
    docker restart hermes
    ```
 
-   Hermes used to serve this from a separate `dashboard` process that `HERMES_DASHBOARD=1` started; newer images serve it from the gateway (`hermes gateway migrate --backends`). The login still comes from the `HERMES_DASHBOARD_BASIC_AUTH_*` variables.
+   Hermes used to serve this from a separate `dashboard` process that `HERMES_DASHBOARD=1` started; newer images serve it from the gateway (`hermes gateway migrate --backends`). The login comes from the `HERMES_DASHBOARD_OIDC_*` variables (note 2), whichever process serves it.
 
 3. **Pin the web backends**, so `web_search` uses SearXNG and `web_extract` uses Firecrawl:
 
