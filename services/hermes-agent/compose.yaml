@@ -38,6 +38,16 @@ services:
       - SEARXNG_URL=http://searxng:8080
       - FIRECRAWL_API_URL=http://firecrawl:3002
       - FLARESOLVERR_URL=http://flaresolverr:8191
+    # The image has no healthcheck of its own, so without this Docker (and
+    # Homepage) only ever report it as running. /api/health needs no login
+    # and is answered by the gateway, which also runs the chat platforms.
+    healthcheck:
+      interval: 60s
+      retries: 3
+      start_interval: 10s
+      start_period: 120s
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:9119/api/health"]
+      timeout: 10s
     # Model provider keys, chat platforms, memory and sessions are Hermes'
     # own, under /opt/data (`hermes setup`).
     image: nousresearch/hermes-agent:latest
@@ -73,9 +83,9 @@ services:
       - gatus.enable=true
       - gatus.name=Hermes Agent
       - gatus.group=Services
-      - "gatus.url=http://hermes:9119"
+      - "gatus.url=http://hermes:9119/api/health"
       - gatus.interval=10m
-      - 'gatus.conditions=["[STATUS] < 500"]'
+      - 'gatus.conditions=["[STATUS] == 200"]'
 
   # Hermes' long-term memory, served over HTTP MCP on this stack's private
   # network only; Hermes is its one client.
