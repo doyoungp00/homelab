@@ -32,8 +32,11 @@ search:
 # results. Merged into upstream's list by name; only these keys change.
 # Google stays off, as upstream ships it: its blocking is the most persistent.
 engines:
+  # Brave's scraped results come back with links that have no host
+  # (`http:///go/v1/...`), which no client can open. Brave's results come from
+  # its paid Search API instead, the engine hooks.py adds (README, note 6).
   - name: brave
-    disabled: false
+    disabled: true
   - name: bing
     disabled: false
   - name: mojeek

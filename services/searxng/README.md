@@ -18,7 +18,7 @@ It's also usable as an ordinary search page, at `searxng.${DOMAIN_LOCAL}`.
 
 4. `SEARXNG_SECRET` in `secret.sops.env` overrides `secret_key` in `settings.yml`, so the real key isn't in the repo. Changing it only resets people's search preferences.
 
-5. Engines: on top of upstream's defaults (DuckDuckGo and Wikipedia for general searches), `settings.yml` turns on Brave, Bing, Mojeek and Startpage, so one blocked engine doesn't empty the results. Google stays off, as upstream ships it: its blocking is the most persistent. Entries under `engines:` are merged into upstream's list by `name`, changing only the keys given.
+5. Engines: on top of upstream's defaults (DuckDuckGo and Wikipedia for general searches), `settings.yml` turns on Bing, Mojeek and Startpage, so one blocked engine doesn't empty the results. It turns off the scraped `brave` engine, whose links come back with no host (`http:///go/v1/...`); Brave's results come from its paid API instead (note 6). Google stays off, as upstream ships it: its blocking is the most persistent. Entries under `engines:` are merged into upstream's list by `name`, changing only the keys given.
 
 6. Paid search APIs, which never answer with a CAPTCHA, each turned on by its key in `secret.sops.env`:
    - `BRAVE_SEARCH_API_KEY`: Brave's Search API (the `braveapi` engine).
