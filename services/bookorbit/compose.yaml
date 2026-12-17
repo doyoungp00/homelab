@@ -42,7 +42,7 @@ services:
         - CMD-SHELL
         - node -e "fetch('http://127.0.0.1:3000').then(r => process.exit(Number(r.status >= 400)), () => process.exit(1))"
       timeout: 10s
-    image: ghcr.io/bookorbit/bookorbit:latest
+    image: ghcr.io/bookorbit/bookorbit:3.13.0
     init: true
     networks:
       - bookorbit
@@ -145,7 +145,7 @@ services:
         - CMD-SHELL
         - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
       timeout: 5s
-    image: pgvector/pgvector:pg18
+    image: pgvector/pgvector:pg18-trixie
     networks:
       - bookorbit
     restart: unless-stopped
