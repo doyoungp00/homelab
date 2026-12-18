@@ -23,3 +23,5 @@ Pages that offer no feed or email alert can still be followed without checking t
 6. Watches, history and settings are kept in `${MNT_APPDATA}/changedetection/datastore`.
 
 7. Some sites block VPN addresses. For those, open the watch, go to the **Request** tab, and set **Proxy** to **No proxy**: that watch then goes out from the home IP, with either fetch method. To do it for many watches at once, set the proxy on a tag (group) instead. Setting **Settings → Default proxy** to "No proxy" flips the whole instance to the home IP, with the VPN as the per-watch exception.
+
+8. The AI features (Settings → AI) use the model server at `http://ai-server.${DOMAIN_LOCAL}:8080/`. It resolves to a LAN address, which changedetection.io refuses by default, so `ALLOW_IANA_PRIVATE_HOSTS` allows that one hostname. Every other private address stays blocked for watches, proxies and the AI endpoint. Changing the AI server means changing that variable too, then redeploying.

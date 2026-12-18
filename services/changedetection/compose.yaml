@@ -19,6 +19,11 @@ services:
       # notification target, so alerts can go to http://ntfy/<topic>; watched
       # URLs still can't reach the LAN.
       - ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true
+      # The AI features' endpoint (Settings -> AI) resolves to a LAN address,
+      # which is refused like any other. Allow that one host only, rather
+      # than ALLOW_IANA_RESTRICTED_ADDRESSES, which would let any watch reach
+      # the whole LAN. Hostname only: no scheme, no port.
+      - ALLOW_IANA_PRIVATE_HOSTS=ai-server.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}
       # Used for the links in notifications.
       - BASE_URL=https://changedetection.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}
       # Don't tell watched sites where the request came from.
