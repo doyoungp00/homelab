@@ -64,7 +64,7 @@ services:
       - homepage.name=changedetection.io
       - homepage.icon=changedetection.png
       - "homepage.href=https://changedetection.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
-      - homepage.description=Website change alerts through a VPN
+      - homepage.description=Website change alerts
       # Gatus
       - gatus.enable=true
       - gatus.name=changedetection.io
