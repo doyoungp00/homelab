@@ -1,0 +1,64 @@
+---
+services:
+  jdownloader:
+    container_name: jdownloader
+    env_file:
+      - path: .env
+        required: false
+      - path: ../shared/env/base.env
+    environment:
+      # The image's own names for PUID/PGID (base.env's aren't read by it).
+      - USER_ID=568
+      - GROUP_ID=568
+      # Closing JDownloader's window inside the GUI would otherwise leave an
+      # empty desktop until the container is restarted.
+      - KEEP_APP_RUNNING=1
+      - DARK_MODE=1
+      # Downloads leave through firefox-gluetun's HTTP proxy, but that is set
+      # in JDownloader's Connection Manager, not here: it has no environment
+      # variable for it. See the README, "Routing through the VPN".
+    healthcheck:
+      interval: 60s
+      retries: 3
+      start_interval: 10s
+      start_period: 90s
+      test:
+        - CMD-SHELL
+        - wget -q --spider http://127.0.0.1:5800 || exit 1
+      timeout: 10s
+    image: jlesage/jdownloader-2:latest
+    networks:
+      - proxy
+    # ports:
+    #   - "5800:5800"
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ${MNT_APPDATA:?MNT_APPDATA not set}/jdownloader/config:/config
+      - ${MNT_MEDIA:?MNT_MEDIA not set}/JDownloader:/output
+    labels:
+      # Traefik
+      - traefik.enable=true
+      - traefik.http.routers.jdownloader.rule=Host(`jdownloader.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}`)
+      - traefik.http.routers.jdownloader.tls=true
+      - traefik.http.routers.jdownloader.tls.certresolver=cloudflare
+      # The web GUI has no login of its own.
+      - traefik.http.routers.jdownloader.middlewares=authentik@docker
+      - traefik.http.services.jdownloader.loadbalancer.server.port=5800
+      # Homepage
+      - homepage.group=Downloads
+      - homepage.name=JDownloader
+      - homepage.icon=jdownloader.png
+      - "homepage.href=https://jdownloader.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
+      - homepage.description=Download from file hosts
+      # Gatus
+      - gatus.enable=true
+      - gatus.name=JDownloader
+      - gatus.group=Downloads
+      - "gatus.url=http://jdownloader:5800"
+      - gatus.interval=10m
+      - 'gatus.conditions=["[STATUS] == 200"]'
+
+networks:
+  proxy:
+    external: true

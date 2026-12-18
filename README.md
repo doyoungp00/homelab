@@ -36,6 +36,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [Homepage](services/homepage/README.md)                                                | Dashboard for every service                                              |
 | [Immich](services/immich/README.md)                                                    | Photo and video library                                                  |
 | [Immich Public Proxy](services/immich/README.md)                                       | Serves Immich shared links publicly without exposing Immich              |
+| [JDownloader 2](services/jdownloader/README.md)                                        | Downloads from file hosts                                                |
 | [Jellyfin](services/jellyfin/README.md)                                                | Movie and TV streaming                                                   |
 | [Karakeep](services/karakeep/README.md)                                                | Bookmarking with page archiving and search                               |
 | [MeTube](services/metube/README.md)                                                    | Downloads videos from websites with yt-dlp                               |
@@ -160,6 +161,7 @@ Karakeep, Dawarich, Dozzle, Open WebUI, wg-easy, and Vaultwarden read their logi
 - [ ] [Navidrome](services/navidrome/README.md): create each person's account (it doesn't use Authentik), enable the lyrics plugin under **Settings → Plugins**, and turn on **Write lyrics to sidecar files** (notes 3 and 5).
 - [ ] [qBittorrent](services/arr-stack/README.md): enable "Bypass authentication for clients on localhost", or Gluetun can't set the forwarded port (note 4).
 - [ ] Sonarr, Radarr, Prowlarr, Bazarr, and Seerr: reconnect them to each other, to qBittorrent, and to Jellyfin. Those connections are in their own databases, and each app generates a new API key on a fresh start.
+- [ ] [JDownloader 2](services/jdownloader/README.md): add `firefox-gluetun` as an HTTP proxy in the Connection Manager and untick **No Proxy** (see "Routing through the VPN").
 - [ ] [Hermes Agent](services/hermes-agent/README.md): pin its web backends, initialize gbrain, mint its token, and connect Hermes to it (see "Setting up").
 - [ ] [Open WebUI](services/open-webui/README.md): add a model provider connection and its API key, and check the web search settings, re-entering the search engine's API key if it uses a paid one (see "Setting up").
 
@@ -167,21 +169,21 @@ Karakeep, Dawarich, Dozzle, Open WebUI, wg-easy, and Vaultwarden read their logi
 
 Some widgets use a key that's created inside the app, so the value in `secret.sops.env` stops working when the app's data is lost. For each one, create a new key in the app, put it in that service's `secret.sops.env`, and push. Until then the widget shows an error, but the card still links to the service.
 
-| Widget                                                    | Secret                                                   | Where it comes from                                                   |
-| --------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------- |
-| [AdGuard Home](services/adguardhome/README.md)            | `ADGUARD_HOMEPAGE_USER`, `ADGUARD_HOMEPAGE_PASS`         | The login from step 1                                                 |
-| [Bazarr](services/arr-stack/README.md)                    | `BAZARR_HOMEPAGE_KEY`                                    | Bazarr's API key, in its settings                                     |
-| [BookOrbit](services/bookorbit/README.md)                 | `BOOKORBIT_HOMEPAGE_KEY`                                 | An API key named `homepage` (see "Homepage widget")                   |
-| [Dockhand](services/dockhand/README.md)                   | `DOCKHAND_HOMEPAGE_KEY`                                  | An API token named `homepage` (see "Homepage widget")                 |
-| [File Browser](services/filebrowser/README.md)            | `FILEBROWSER_USER`, `FILEBROWSER_PASS`                   | A File Browser account with this login                                |
-| [Immich](services/immich/README.md)                       | `IMMICH_HOMEPAGE_KEY`                                    | An API key from an admin's account settings                           |
-| [Jellyfin](services/jellyfin/README.md)                   | `JELLYFIN_HOMEPAGE_KEY`                                  | **Dashboard → API Keys**                                              |
-| [Karakeep](services/karakeep/README.md)                   | `KARAKEEP_HOMEPAGE_KEY`                                  | An API key from its user settings                                     |
-| [Navidrome](services/navidrome/README.md)                 | `NAVIDROME_HOMEPAGE_TOKEN`, `NAVIDROME_HOMEPAGE_SALT`    | The Subsonic token (`md5(password + salt)`) of a Navidrome account    |
-| [Nextcloud AIO](services/nextcloud-aio/README.md)         | `NEXTCLOUD_HOMEPAGE_USER`, `NEXTCLOUD_HOMEPAGE_PASS`     | A Nextcloud account with this login                                   |
-| [Radarr](services/arr-stack/README.md)                    | `RADARR_HOMEPAGE_KEY`                                    | **Settings → General → API Key**                                      |
-| [Seerr](services/arr-stack/README.md)                     | `SEERR_HOMEPAGE_KEY`                                     | **Settings → General → API Key**                                      |
-| [Sonarr](services/arr-stack/README.md)                    | `SONARR_HOMEPAGE_KEY`                                    | **Settings → General → API Key**                                      |
-| [Speedtest Tracker](services/speedtest-tracker/README.md) | `SPEEDTEST_HOMEPAGE_KEY`                                 | An API token from its settings                                        |
+| Widget                                                    | Secret                                                | Where it comes from                                                |
+| --------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
+| [AdGuard Home](services/adguardhome/README.md)            | `ADGUARD_HOMEPAGE_USER`, `ADGUARD_HOMEPAGE_PASS`      | The login from step 1                                              |
+| [Bazarr](services/arr-stack/README.md)                    | `BAZARR_HOMEPAGE_KEY`                                 | Bazarr's API key, in its settings                                  |
+| [BookOrbit](services/bookorbit/README.md)                 | `BOOKORBIT_HOMEPAGE_KEY`                              | An API key named `homepage` (see "Homepage widget")                |
+| [Dockhand](services/dockhand/README.md)                   | `DOCKHAND_HOMEPAGE_KEY`                               | An API token named `homepage` (see "Homepage widget")              |
+| [File Browser](services/filebrowser/README.md)            | `FILEBROWSER_USER`, `FILEBROWSER_PASS`                | A File Browser account with this login                             |
+| [Immich](services/immich/README.md)                       | `IMMICH_HOMEPAGE_KEY`                                 | An API key from an admin's account settings                        |
+| [Jellyfin](services/jellyfin/README.md)                   | `JELLYFIN_HOMEPAGE_KEY`                               | **Dashboard → API Keys**                                           |
+| [Karakeep](services/karakeep/README.md)                   | `KARAKEEP_HOMEPAGE_KEY`                               | An API key from its user settings                                  |
+| [Navidrome](services/navidrome/README.md)                 | `NAVIDROME_HOMEPAGE_TOKEN`, `NAVIDROME_HOMEPAGE_SALT` | The Subsonic token (`md5(password + salt)`) of a Navidrome account |
+| [Nextcloud AIO](services/nextcloud-aio/README.md)         | `NEXTCLOUD_HOMEPAGE_USER`, `NEXTCLOUD_HOMEPAGE_PASS`  | A Nextcloud account with this login                                |
+| [Radarr](services/arr-stack/README.md)                    | `RADARR_HOMEPAGE_KEY`                                 | **Settings → General → API Key**                                   |
+| [Seerr](services/arr-stack/README.md)                     | `SEERR_HOMEPAGE_KEY`                                  | **Settings → General → API Key**                                   |
+| [Sonarr](services/arr-stack/README.md)                    | `SONARR_HOMEPAGE_KEY`                                 | **Settings → General → API Key**                                   |
+| [Speedtest Tracker](services/speedtest-tracker/README.md) | `SPEEDTEST_HOMEPAGE_KEY`                              | An API token from its settings                                     |
 
 ntfy, slskd, Traefik, and wg-easy take their widget credentials from this repo and need nothing here.
