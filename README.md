@@ -12,6 +12,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [Authentik](services/authentik/README.md)                                              | Single sign-on and user directory for every service                      |
 | [Bazarr](services/arr-stack/README.md)                                                 | Fetches subtitles for movies and TV shows                                |
 | [BookOrbit](services/bookorbit/README.md)                                              | Ebook and audiobook library with reading progress                        |
+| [changedetection.io](services/changedetection/README.md)                               | Watches web pages for changes and sends alerts                           |
 | [Chrony](services/chrony/README.md)                                                    | Local NTP server for devices without internet access                     |
 | [Cleanuparr](services/arr-stack/README.md)                                             | Advanced download management for the Servarr ecosystem                   |
 | [Cloudflare DDNS](services/cloudflare-ddns/README.md)                                  | Keeps public DNS records pointed at the public IP                        |

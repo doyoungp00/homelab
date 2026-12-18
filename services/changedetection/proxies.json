@@ -1,0 +1,6 @@
+{
+  "vpn": {
+    "label": "VPN (firefox-gluetun)",
+    "url": "http://firefox-gluetun:8888"
+  }
+}

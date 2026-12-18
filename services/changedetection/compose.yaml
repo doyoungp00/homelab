@@ -1,0 +1,89 @@
+---
+services:
+  changedetection:
+    container_name: changedetection
+    depends_on:
+      changedetection-browser:
+        condition: service_started
+    env_file:
+      - path: .env
+        required: false
+      - path: ../shared/env/base.env
+    environment:
+      # No HTTP_PROXY/HTTPS_PROXY/playwright_proxy_server here: a watch set to
+      # "No proxy" falls back to those, so it could never leave from the home
+      # IP. The VPN is in proxies.json instead (placed by hooks.py), which
+      # makes it the default while leaving "No proxy" as a real choice.
+      - PLAYWRIGHT_DRIVER_URL=ws://changedetection-browser:3000
+      # Private addresses are refused by default. Allow them only as a
+      # notification target, so alerts can go to http://ntfy/<topic>; watched
+      # URLs still can't reach the LAN.
+      - ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true
+      # Used for the links in notifications.
+      - BASE_URL=https://changedetection.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}
+      # Don't tell watched sites where the request came from.
+      - HIDE_REFERER=true
+      - DISABLE_VERSION_CHECK=true
+    healthcheck:
+      interval: 60s
+      retries: 3
+      start_interval: 10s
+      start_period: 90s
+      # No curl or wget in the image.
+      test:
+        - CMD
+        - python3
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000', timeout=5)
+      timeout: 10s
+    image: ghcr.io/dgtlmoon/changedetection.io:latest
+    networks:
+      - proxy
+    # ports:
+    #   - "5000:5000"
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ${MNT_APPDATA:?MNT_APPDATA not set}/changedetection/datastore:/datastore
+    labels:
+      # Traefik
+      - traefik.enable=true
+      - traefik.http.routers.changedetection.rule=Host(`changedetection.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}`)
+      - traefik.http.routers.changedetection.tls=true
+      - traefik.http.routers.changedetection.tls.certresolver=cloudflare
+      # No login of its own (an optional password only); behind Authentik.
+      - traefik.http.routers.changedetection.middlewares=authentik@docker
+      - traefik.http.services.changedetection.loadbalancer.server.port=5000
+      # Homepage
+      - homepage.group=Services
+      - homepage.name=changedetection.io
+      - homepage.icon=changedetection.png
+      - "homepage.href=https://changedetection.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
+      - homepage.description=Website change alerts through a VPN
+      # Gatus
+      - gatus.enable=true
+      - gatus.name=changedetection.io
+      - gatus.group=Services
+      - "gatus.url=http://changedetection:5000"
+      - gatus.interval=10m
+      - 'gatus.conditions=["[STATUS] == 200"]'
+
+  # Headless Chrome for watches that need JavaScript, browser steps, or the
+  # visual selector. Pick "Playwright Chromium/Javascript" as a watch's fetch
+  # method (or the default in Settings) to use it. It loads each page through
+  # whichever proxy changedetection picks for the watch, VPN or none.
+  changedetection-browser:
+    container_name: changedetection-browser
+    environment:
+      - SCREEN_WIDTH=1920
+      - SCREEN_HEIGHT=1024
+      - SCREEN_DEPTH=16
+      - MAX_CONCURRENT_CHROME_PROCESSES=10
+    image: dgtlmoon/sockpuppetbrowser:latest
+    networks:
+      - proxy
+    restart: unless-stopped
+
+networks:
+  proxy:
+    external: true
