@@ -44,6 +44,7 @@ services:
       - traefik.http.routers.jdownloader.tls.certresolver=cloudflare
       # The web GUI has no login of its own.
       - traefik.http.routers.jdownloader.middlewares=authentik@docker
+      - traefik.http.routers.jdownloader.service=jdownloader
       - traefik.http.services.jdownloader.loadbalancer.server.port=5800
       # Homepage
       - homepage.group=Downloads
@@ -58,6 +59,65 @@ services:
       - "gatus.url=http://jdownloader:5800"
       - gatus.interval=10m
       - 'gatus.conditions=["[STATUS] == 200"]'
+      # JDWeb's Traefik/Gatus: on jdownloader because jdweb shares its
+      # network namespace and has no network identity of its own. Its
+      # Homepage labels stay on jdweb. Behind Authentik as well as JDWeb's
+      # own login.
+      - traefik.http.routers.jdweb.rule=Host(`jdweb.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}`)
+      - traefik.http.routers.jdweb.tls=true
+      - traefik.http.routers.jdweb.tls.certresolver=cloudflare
+      - traefik.http.routers.jdweb.middlewares=authentik@docker
+      - traefik.http.routers.jdweb.service=jdweb
+      - traefik.http.services.jdweb.loadbalancer.server.port=7468
+      - gatus[1].name=JDWeb
+      - gatus[1].group=Downloads
+      - "gatus[1].url=http://jdownloader:7468/healthz"
+      - gatus[1].interval=10m
+      - 'gatus[1].conditions=["[STATUS] == 200"]'
+
+  # A phone-friendly web app for JDownloader, without a MyJDownloader account:
+  # it drives JDownloader's local API (port 3128), which has no login. Sharing
+  # jdownloader's network namespace keeps that API on 127.0.0.1, unreachable
+  # from the proxy network. hooks.py recreates jdweb if jdownloader is
+  # replaced, see scripts/gluetun.py. Unofficial and young: see the README.
+  jdweb:
+    cap_drop:
+      - ALL
+    container_name: jdweb
+    depends_on:
+      jdownloader:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+      - path: ../shared/env/base.env
+    environment:
+      - JDWEB_JD_URL=http://127.0.0.1:3128
+      # Traefik's X-Forwarded-* is believed only from the proxy network, so
+      # rate limiting sees the real client and the session cookie is Secure.
+      - JDWEB_TRUSTED_PROXIES=172.16.25.0/24
+    # Healthcheck is the image's own (`/jdweb healthcheck`).
+    # Pinned: a one-person project at its first release, so updates are
+    # taken on purpose after reading the changelog.
+    image: ghcr.io/buffer379x/jdweb:0.1.0
+    network_mode: service:jdownloader
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Not the image's 99:100. hooks.py creates /data owned by this, so jdweb
+    # never needs to start as root to fix ownership.
+    user: "568:568"
+    volumes:
+      - ${MNT_APPDATA:?MNT_APPDATA not set}/jdownloader/jdweb:/data
+    labels:
+      # Homepage reads labels over the Docker API, so they work despite
+      # network_mode, and the card shows jdweb's own status.
+      - homepage.group=Downloads
+      - homepage.name=JDWeb
+      - homepage.icon=jdownloader2.png
+      - "homepage.href=https://jdweb.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
+      - homepage.description=Web app for JDownloader
 
 networks:
   proxy:

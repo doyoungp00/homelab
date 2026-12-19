@@ -37,6 +37,7 @@ Docker Compose services for a self-hosted homelab. They run on a dedicated Ubunt
 | [Immich](services/immich/README.md)                                                    | Photo and video library                                                  |
 | [Immich Public Proxy](services/immich/README.md)                                       | Serves Immich shared links publicly without exposing Immich              |
 | [JDownloader 2](services/jdownloader/README.md)                                        | Downloads from file hosts                                                |
+| [JDWeb](services/jdownloader/README.md)                                                | Phone-friendly web app for JDownloader, no cloud account                 |
 | [Jellyfin](services/jellyfin/README.md)                                                | Movie and TV streaming                                                   |
 | [Karakeep](services/karakeep/README.md)                                                | Bookmarking with page archiving and search                               |
 | [MeTube](services/metube/README.md)                                                    | Downloads videos from websites with yt-dlp                               |
@@ -161,7 +162,7 @@ Karakeep, Dawarich, Dozzle, Open WebUI, wg-easy, and Vaultwarden read their logi
 - [ ] [Navidrome](services/navidrome/README.md): create each person's account (it doesn't use Authentik), enable the lyrics plugin under **Settings → Plugins**, and turn on **Write lyrics to sidecar files** (notes 3 and 5).
 - [ ] [qBittorrent](services/arr-stack/README.md): enable "Bypass authentication for clients on localhost", or Gluetun can't set the forwarded port (note 4).
 - [ ] Sonarr, Radarr, Prowlarr, Bazarr, and Seerr: reconnect them to each other, to qBittorrent, and to Jellyfin. Those connections are in their own databases, and each app generates a new API key on a fresh start.
-- [ ] [JDownloader 2](services/jdownloader/README.md): add `firefox-gluetun` as an HTTP proxy in the Connection Manager and untick **No Proxy** (see "Routing through the VPN").
+- [ ] [JDownloader 2](services/jdownloader/README.md): add `firefox-gluetun` as an HTTP proxy in the Connection Manager and untick **No Proxy** (see "Routing through the VPN"), then turn on the Deprecated API and create JDWeb's account (see "JDWeb").
 - [ ] [Hermes Agent](services/hermes-agent/README.md): pin its web backends, initialize gbrain, mint its token, and connect Hermes to it (see "Setting up").
 - [ ] [Open WebUI](services/open-webui/README.md): add a model provider connection and its API key, and check the web search settings, re-entering the search engine's API key if it uses a paid one (see "Setting up").
 

@@ -18,7 +18,9 @@ File hosts limit downloads by IP and rarely offer a way to fetch many files in o
 
 4. Closing the JDownloader window in the GUI restarts it (`KEEP_APP_RUNNING`), instead of leaving an empty screen.
 
-5. MyJDownloader (the remote control app and browser extension) is optional and set up in the GUI under **Settings → MyJDownloader**. It connects out to JDownloader's servers, so it needs no published port. Direct Connection mode would need port 3129 published; it isn't.
+5. JDWeb (`jdweb.${DOMAIN_LOCAL}`) is a phone-friendly web app for JDownloader that needs no MyJDownloader account. See "JDWeb" below.
+
+6. MyJDownloader (the remote control app and browser extension) is optional and set up in the GUI under **Settings → MyJDownloader**. It connects out to JDownloader's servers, so it needs no published port. Direct Connection mode would need port 3129 published; it isn't.
 
 # Routing through the VPN
 
@@ -33,3 +35,29 @@ JDownloader's **Connection Manager** is a list tried from top to bottom. Each en
 **Sites that block VPN addresses.** Tick **No Proxy** again, set its Filter to a **whitelist** of those domains (e.g. `example.com`), and set the VPN entry's Filter to a **blacklist** of the same domains. Those sites then use the home IP and everything else stays on the VPN. Without the whitelist, a ticked **No Proxy** would be used for every site.
 
 To check which connection a download used, hover over its **Connection** column.
+
+# JDWeb
+
+[JDWeb](https://github.com/Buffer379x/jdweb) is an unofficial web app for JDownloader: downloads, link grabber, simple captchas, extraction, accounts and settings, live-updating and usable on a phone. It drives JDownloader's local API (the "Deprecated API", port 3128) instead of MyJDownloader, so nothing goes through AppWork's servers.
+
+**Setting it up** (once, and again if either container's appdata is lost):
+
+1. In the JDownloader GUI, open **Settings → Advanced Settings**, search for `deprecated`, set **RemoteAPIConfig: Deprecated Api Enabled** to `true`, and leave **Deprecated Api Localhost Only** at `true`. Restart JDownloader (`docker restart jdownloader`, then `docker restart jdweb`, see note 3 below).
+2. Run `docker logs jdweb` and copy the `setup_token`.
+3. Open `https://jdweb.${DOMAIN_LOCAL}`, enter the token, and create the account. Turn on two-factor in its account settings if you like.
+
+**Notes**
+
+1. JDownloader's API has no login: anything that can reach port 3128 controls JDownloader completely. JDWeb shares jdownloader's network namespace (`network_mode: service:jdownloader`) and reaches the API at `127.0.0.1:3128`, so with **Localhost Only** on, nothing else can. Never turn **Localhost Only** off or publish 3128.
+
+2. Two logins: Authentik's wall in front, then JDWeb's own account. JDWeb's login is what protects it if the wall is ever removed.
+
+3. jdweb has no network identity of its own; its Traefik and Gatus labels live on `jdownloader`. When `jdownloader` is recreated, `hooks.py` recreates jdweb after the deploy. A `jdownloader` that restarts in place keeps its ID and jdweb loses its network without the hook noticing; run `docker restart jdweb`. Restarting JDownloader from inside its own GUI is fine.
+
+4. Only simple image captchas can be solved in JDWeb. reCAPTCHA, hCaptcha and Turnstile can only be skipped there; solve those in the JDownloader GUI.
+
+5. The address of JDownloader can also be changed in JDWeb's settings, and a saved address wins over `JDWEB_JD_URL`. Leave it at `http://127.0.0.1:3128`.
+
+6. Forgot the password: `docker exec jdweb /jdweb reset-password`, then use the token it prints as in step 3.
+
+7. The image is pinned (`0.1.0`). It's one person's project at its first release, reviewed in December 2026; read the changelog before updating. Its data (account, sessions, preferences) is in `${MNT_APPDATA}/jdownloader/jdweb`.
