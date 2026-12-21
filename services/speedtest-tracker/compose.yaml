@@ -12,7 +12,7 @@ services:
       - APP_KEY=${SPEEDTEST_APP_KEY:?SPEEDTEST_APP_KEY not set}
       - "APP_URL=https://speedtest-tracker.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
       - DB_CONNECTION=sqlite
-      - SPEEDTEST_SCHEDULE=0 * * * *
+      - SPEEDTEST_SCHEDULE=20 * * * *
     healthcheck:
       start_interval: 10s
       test:
