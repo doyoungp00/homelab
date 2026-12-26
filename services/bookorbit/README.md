@@ -44,7 +44,7 @@ What's left open by exposing the plugin's API (note 8), as assessed against Book
 
 # Homepage widget
 
-Homepage calls `http://bookorbit:3000` directly from its server side, so the key never reaches the browser. The widget can't use OIDC, so it uses an API key (BookOrbit 3.8.0 or later). Keys are stored in BookOrbit's database, so this has to be redone if its data is lost.
+Homepage calls `http://bookorbit:3000` directly from its server side, so the key never reaches the browser. The widget can't use OIDC, so it uses an API key. Widget version 2 matches BookOrbit 3.13.0 or later and needs Homepage 2.11.0 or later. Keys are stored in BookOrbit's database, so this has to be redone if its data is lost.
 
 1. In BookOrbit, create an API key named `homepage` and copy it.
 

@@ -93,6 +93,7 @@ services:
       - "homepage.href=https://bookorbit.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
       - homepage.description=Read and manage books
       - homepage.widget.type=bookorbit
+      - homepage.widget.version=2
       - "homepage.widget.url=http://bookorbit:3000"
       # An API key rather than a login, since sign-in is through OIDC.
       # See "Homepage widget" in the README.
