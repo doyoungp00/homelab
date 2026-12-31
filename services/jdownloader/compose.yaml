@@ -47,11 +47,11 @@ services:
       - traefik.http.routers.jdownloader.service=jdownloader
       - traefik.http.services.jdownloader.loadbalancer.server.port=5800
       # Homepage
-      - homepage.group=Downloads
-      - homepage.name=JDownloader
-      - homepage.icon=jdownloader.png
-      - "homepage.href=https://jdownloader.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
-      - homepage.description=Download from file hosts
+      # - homepage.group=Downloads
+      # - homepage.name=JDownloader
+      # - homepage.icon=jdownloader.png
+      # - "homepage.href=https://jdownloader.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
+      # - homepage.description=Download from file hosts
       # Gatus
       - gatus.enable=true
       - gatus.name=JDownloader
@@ -117,7 +117,7 @@ services:
       - homepage.name=JDWeb
       - homepage.icon=jdownloader2.png
       - "homepage.href=https://jdweb.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}"
-      - homepage.description=Web app for JDownloader
+      - homepage.description=JDownloader web app
 
 networks:
   proxy:
