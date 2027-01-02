@@ -14,6 +14,8 @@ Traefik is a reverse proxy that routes requests to each service by hostname and 
 
 4. It also routes `nas.example.com` to TrueNAS's own web UI on `${NAS_IP}:81`.
 
+5. It also routes `t3.example.com` to [T3 Code](https://github.com/pingdotgg/t3code), which runs on its own VM outside this repo.
+
 # Notes
 
 1. Traefik uses ports 80 and 443, so ensure the host isn't already using them. The `nas.` route expects the NAS's own web UI on port 81 of `NAS_IP`.
@@ -27,3 +29,5 @@ Traefik is a reverse proxy that routes requests to each service by hostname and 
 5. Access logs go to stdout for CrowdSec to read, and are capped at three 10MB files by the `logging` block.
 
 6. The `authentik` middleware (the login wall) is declared here too, for the same reason as `crowdsec`: a router that references a missing middleware is dropped. See the Authentik README.
+
+7. The `t3.` route expects T3 Code on port 3773 of `t3code.${DOMAIN_LOCAL}`, so AdGuard Home needs a DNS rewrite from that name to the VM. It skips the Authentik login wall, which T3 Code's apps can't pass, and only answers LAN and WireGuard clients. Port 3773 is plain HTTP, so the VM's firewall should only accept it from `HOST_IP`.

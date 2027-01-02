@@ -109,6 +109,19 @@ services:
       # hostname: the UI is still reachable at NAS_IP directly.
       - traefik.http.routers.truenas.middlewares=authentik@docker
       - "traefik.http.services.truenas.loadbalancer.server.url=http://${NAS_IP:?NAS_IP not set}:81"
+      # T3 Code, on its own VM (t3code.${DOMAIN_LOCAL}, an AdGuard rewrite).
+      # No login wall: its apps and machine links can't pass one, so T3 Code's
+      # own pairing is the login. It runs commands for whoever gets in and 443
+      # is reachable from the internet, hence LAN and WireGuard clients only.
+      - "traefik.http.routers.t3code.rule=Host(`t3.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}`) && (ClientIP(`10.0.0.0/8`) || ClientIP(`172.16.0.0/12`) || ClientIP(`192.168.0.0/16`))"
+      - traefik.http.routers.t3code.tls=true
+      - traefik.http.routers.t3code.tls.certresolver=cloudflare
+      - traefik.http.routers.t3code.service=t3code
+      # Traefik sends `wss` on WebSocket upgrades, which T3 Code rejects with a
+      # 401 (pingdotgg/t3code#40725). Drop this once that's fixed.
+      - traefik.http.routers.t3code.middlewares=t3code-proto
+      - traefik.http.middlewares.t3code-proto.headers.customrequestheaders.X-Forwarded-Proto=https
+      - "traefik.http.services.t3code.loadbalancer.server.url=http://t3code.${DOMAIN_LOCAL:?DOMAIN_LOCAL not set}:3773"
       # CrowdSec bouncer + AppSec WAF, wired into websecure above.
       # Declared on Traefik's own labels rather than on the crowdsec
       # container so the middleware still resolves when crowdsec is down or
